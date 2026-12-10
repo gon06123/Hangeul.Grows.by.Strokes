@@ -36,6 +36,15 @@
   <canvas id="metal" role="img"
           aria-label="바닥 위의 무거운 쇠 ㅅ 둘. 쇠 글자를 쌓아 올려 탑 꼭대기가 화면 위 끝에 닿으면 글자가 맞닿은 곳마다 불똥이 튀며 탑이 달아올라 한 덩어리 쇠로 굳고, 그 뒤로는 잡으면 탑이 통째로 움직입니다. 탑이 높아질수록 화면 위 끝에 가는 선이 진해집니다. 잡아 들어 올리면 잡은 자리에 매달려 흔들리고, 놓으면 떨어져 쿵 하고 박히며 불똥이 튑니다. 바닥에 닿은 채 끌면 다리 끝이 긁히며 불똥이 꼬리를 그립니다. 높이 들었다가 바닥에 세게 내려찍으면 획이 돋아 ㅈ, ㅊ 이 되고(그냥 놓아 떨어뜨리면 안 돋음), 같은 글자끼리 세게 부딪히면 맞붙어 ㅆ, ㅉ 이 되며, ㅅ 을 바닥에 오래 긁어 달구면 물러져 ㅿ 이 됩니다. 글자가 바뀔 때마다 새 ㅅ 이 하나씩 떨어지고, 놓인 글자는 사라지지 않습니다. 위·아래 화살표로 글자를 고르고, Space 로 들어 던지고 공중에서 한 번 더 누르면 내려찍으며, 왼쪽·오른쪽 화살표로 밀 수 있습니다."></canvas>
 
+  <!-- ㅁ 흙더미: 왼쪽 설명 오른쪽을 ㅁ 이 흙처럼 가득 채움. 획을 얹으면 ㅁ → ㅂ → ㅍ(가획) → ㅃ(병서), ㅃ 가 한 번 더 받으면 무너져
+       ㅁ 으로 돌아가고 획 넷을 이웃에게 나눔 → 사태가 번짐. (끝장면 — 한 사태가 네 가장자리에 닿으면 땅 전체가 흔들림 — 은 지금 꺼 둠, js/soil.js 의 QUAKE_ON) -->
+  <canvas id="earth" role="img"
+          aria-label="ㅁ 글자가 흙처럼 빽빽이 깔린 땅. 칸을 누르거나 문지르면 지나간 칸에 획이 하나씩 더해져 ㅁ, ㅂ, ㅍ, ㅃ 로 무거워지고, 꾹 누르고 있으면 계속 부어집니다. ㅃ 가 한 번 더 받으면 무너져 ㅁ 으로 돌아가고, 획 넷을 위아래 양옆 칸에 하나씩 나눠 줍니다. 받은 칸도 넘치면 또 무너져 사태가 번집니다. 방향키로 칸을 옮기고 Space 나 Enter 로 획을 얹습니다. R 을 누르면 새 땅으로 바꿉니다."></canvas>
+
+  <!-- ㄴ 불 지피기: 막대(ㅣ)를 판(ㅡ)에 대고 비비는 큰 ㄴ. 꺾인 곳을 달궈 불씨를 받고, 입김으로 살려 불을 피움 (js/fire.js) -->
+  <canvas id="fire" role="img"
+          aria-label="세로 막대가 가로 판에 서 있는 큰 ㄴ 이 있습니다. 좌우로 빠르게 문질러 막대를 비비면 ㄴ 의 꺾인 곳이 달아올라 연기가 나고, 뜨거운 채로 몇 초 버티면 불씨가 맺힙니다. 불씨가 맺히면 화면을 눌렀다 떼며 입김을 붑니다. 불씨가 숨 쉬는 박자에 맞춰 불면 살아나고, 너무 빨리 연달아 불면 흩어져 꺼집니다. 불씨가 살아나면 불꽃이 피어나 커집니다. 키보드: 왼쪽·오른쪽 방향키를 번갈아 누르면 비비기, 스페이스는 입김, R 은 처음부터."></canvas>
+
   <!-- 나무 화면 왼쪽 가운데: ㄱ 의 오행(위) + 가획·병서 설명(아래) 한 덩이 -->
   <div class="side-info" data-scene="tree">
   <div class="tree-element" aria-label="ㄱ 의 오행">
@@ -60,8 +69,8 @@
       <p class="rule-name">이체</p>
       <p class="rule-eg">ㅇ → ㆁ</p>
       <p class="rule-desc">획을 더하는 차례를 따르지 않고, 모양을 달리해 만든 글자입니다. ㆁ·ㄹ·ㅿ 세 글자가 있습니다.</p>
-      <p class="rule-desc rule-split">ㆁ(옛이응)은 혀뿌리가 목구멍을 막고 코로 내는 소리로, ㄱ 과 같은 어금닛소리입니다. 그래서 ㄱ 과 한 무리에 듭니다. 다만 소리가 ㅇ 과 비슷해 모양은 목구멍을 본뜬 ㅇ 을 빌렸습니다.</p>
-      <p class="rule-note">ㆁ 은 16세기 뒤로 ㅇ 에 합쳐져, 지금은 받침 ㅇ 의 소리로만 남아 있습니다.</p>
+      <p class="rule-desc rule-split">ㆁ(옛이응)은 혀뿌리가 목구멍을 막고 코로 내는 소리로, ㄱ 과 같은 어금닛소리입니다. 그래서 ㄱ 과 한 무리에 듭니다. 다만 소리가 ㅇ 과 비슷해 형태는 목구멍을 본뜬 ㅇ 을 빌렸습니다.</p>
+      <p class="rule-note">ㆁ 은 16세기 뒤로 ㅇ 에 합쳐졌습니다.</p>
     </div>
   </aside>
   </div>
@@ -119,6 +128,68 @@
       <p class="rule-eg">ㅅ → ㅿ</p>
       <p class="rule-desc">획을 더하지 않고 모양을 달리해 만든 글자입니다. 달아올라 물러진 ㅅ 처럼, ㅿ(반시옷)은 ㅅ 보다 여린 소리입니다.</p>
       <p class="rule-note">ㅿ(반시옷)은 16세기 뒤로 쓰이지 않게 되었습니다.</p>
+    </div>
+  </aside>
+  </div>
+
+  <!-- 흙 화면 왼쪽 가운데: ㅁ 의 오행 + 쌓기·가획·병서·무너짐·모임 설명 (나무·연못·쇠와 같은 자리·모양). 카드는 js/soil.js 가 바꿈.
+       쇠 뒤에 둠 — js/lang.js 가 .rule-desc 등을 차례대로 바꾸므로 앞 화면들의 차례가 밀리지 않게 -->
+  <div class="side-info" data-scene="earth">
+  <div class="tree-element" aria-label="ㅁ 의 오행">
+    <p class="el-name"><span class="el-hanja">土</span>흙 토</p>
+    <p class="el-sense">모임 · 포용</p>
+    <p class="el-sound">입술소리 ㅁ → ㅂ → ㅍ · ㅃ</p>
+  </div>
+
+  <aside class="rules" id="earth-rules" aria-label="ㅁ 에서 글자를 만드는 원리">
+    <div class="rule is-active" data-rule="쌓기">
+      <p class="rule-name">흙 쌓기</p>
+      <p class="rule-desc">칸을 누르거나 문지르면 획이 하나씩 얹힙니다. 꾹 누르고 있으면 계속 부어집니다.</p>
+    </div>
+    <div class="rule" data-rule="가획">
+      <p class="rule-name">가획</p>
+      <p class="rule-eg">ㅁ → ㅂ → ㅍ</p>
+      <p class="rule-desc">기본자에 획을 하나 더하면, 소리가 더 세집니다. 획이 얹힐수록 흙이 무거워집니다.</p>
+    </div>
+    <div class="rule" data-rule="병서">
+      <p class="rule-name">병서</p>
+      <p class="rule-eg">ㅂ → ㅃ</p>
+      <p class="rule-desc">같은 글자를 나란히 써서, 된소리를 나타냅니다. ㅃ 는 흙이 견디는 가장 무거운 글자입니다.</p>
+    </div>
+    <div class="rule" data-rule="무너짐">
+      <p class="rule-name">무너짐 · 나눔</p>
+      <p class="rule-eg">ㅃ + 획 → ㅁ · 이웃 넷에 하나씩</p>
+      <p class="rule-desc">넘친 흙은 ㅁ 으로 돌아가며 획 넷을 위아래 양옆에 나눠 줍니다. 받은 칸이 ㅃ 였다면 그 칸도 무너져 사태가 번집니다.</p>
+    </div>
+    <div class="rule" data-rule="모임">
+      <p class="rule-name">모임 · 포용</p>
+      <p class="rule-desc">흙은 받은 것을 품었다가 넘치면 이웃에게 나눕니다. 무너진 땅은 가라앉아 다시 새 흙을 받습니다.</p>
+    </div>
+  </aside>
+  </div>
+
+  <!-- 불 화면 왼쪽 가운데: ㄴ 의 오행 + 비비기·입김·가획 설명 (다른 화면과 같은 자리·모양). 카드는 js/fire.js 가 단계에 맞춰 바꿈.
+       흙 뒤에 둠 — js/lang.js 가 .rule-desc 등을 차례대로 바꾸므로 앞 화면들의 차례가 밀리지 않게 -->
+  <div class="side-info" data-scene="fire">
+  <div class="tree-element" aria-label="ㄴ 의 오행">
+    <p class="el-name"><span class="el-hanja">火</span>불 화</p>
+    <p class="el-sense">확산 · 타오름</p>
+    <p class="el-sound">혓소리 ㄴ → ㄷ → ㅌ · ㄹ</p>
+  </div>
+
+  <aside class="rules" id="fire-rules" aria-label="ㄴ 으로 불을 피우는 차례">
+    <div class="rule is-active" data-rule="비비기">
+      <p class="rule-name">비비기</p>
+      <p class="rule-desc">ㄴ 은 막대(ㅣ)를 판(ㅡ)에 세운 모양입니다. 좌우로 빠르게 문질러 꺾인 곳을 달구세요. 연기가 나는 채로 버티면 불씨가 맺힙니다.</p>
+    </div>
+    <div class="rule" data-rule="입김">
+      <p class="rule-name">입김</p>
+      <p class="rule-desc">눌렀다 떼면 한 번 붑니다. 불씨가 숨 쉬는 박자에 맞춰 불면 살아나고, 너무 빨리 불면 흩어집니다.</p>
+    </div>
+    <div class="rule" data-rule="가획">
+      <p class="rule-name">가획</p>
+      <p class="rule-eg">ㄴ → ㄷ → ㅌ</p>
+      <p class="rule-desc">기본자에 획을 하나 더하면, 소리가 더 세집니다. 불씨가 살아나면 불길도 점점 세집니다.</p>
     </div>
   </aside>
   </div>
@@ -282,10 +353,10 @@
   <section class="intro" id="intro" aria-label="소개">
     <svg class="intro-svg" aria-hidden="true"></svg>
     <div class="intro-text">
-      <h1 class="intro-title" style="--d: 2300ms">한글의 철학</h1>
-      <p class="intro-desc" style="--d: 2650ms">자음은 소리 내는 기관의 모양을, 모음은 하늘·땅·사람을 본떠 만들었습니다.</p>
-      <p class="intro-desc" style="--d: 2900ms">그 밑바탕에 놓인 음양오행의 이치를 직접 느껴 보세요.</p>
-      <button class="intro-hint" type="button" style="--d: 3500ms">화면을 누르면 시작합니다</button>
+      <h1 class="intro-title" style="--d: 3000ms">한글의 철학</h1>
+      <p class="intro-desc" style="--d: 3350ms">자음은 소리 내는 기관의 모양을, 모음은 하늘·땅·사람을 본떠 만들었습니다.</p>
+      <p class="intro-desc" style="--d: 3600ms">그 밑바탕에 놓인 음양오행의 이치를 직접 느껴 보세요.</p>
+      <button class="intro-hint" type="button" style="--d: 4200ms">화면을 누르면 시작합니다</button>
     </div>
   </section>
 
@@ -338,11 +409,11 @@
       <!-- 가운데 기둥(ㅣ, 돌면 ㅡ) + 네 방향 점. 점이 켜진 뒤 기둥 쪽으로 늘어나 획이 됨 (ㅏ ㅓ ㅗ ㅜ).
            기둥을 맨 나중에 그려서, 기둥과 같은 방향의 두 점은 기둥 밑에 가려짐 -->
       <svg viewBox="-12 -12 24 24">
-        <g class="yy-mark" data-dir="r"><line x1="7" y1="0" x2="2" y2="0" pathLength="1"/><circle cx="7" cy="0" r="1.3"/></g>
-        <g class="yy-mark" data-dir="d" transform="rotate(90)"><line x1="7" y1="0" x2="2" y2="0" pathLength="1"/><circle cx="7" cy="0" r="1.3"/></g>
-        <g class="yy-mark" data-dir="l" transform="rotate(180)"><line x1="7" y1="0" x2="2" y2="0" pathLength="1"/><circle cx="7" cy="0" r="1.3"/></g>
-        <g class="yy-mark" data-dir="u" transform="rotate(270)"><line x1="7" y1="0" x2="2" y2="0" pathLength="1"/><circle cx="7" cy="0" r="1.3"/></g>
-        <line class="yy-bar" x1="0" y1="-8.5" x2="0" y2="8.5"/>
+        <g class="yy-mark" data-dir="r"><line x1="8.3" y1="0" x2="0" y2="0" pathLength="1"/><circle cx="7" cy="0" r="1.3"/></g>
+        <g class="yy-mark" data-dir="d" transform="rotate(90)"><line x1="8.3" y1="0" x2="0" y2="0" pathLength="1"/><circle cx="7" cy="0" r="1.3"/></g>
+        <g class="yy-mark" data-dir="l" transform="rotate(180)"><line x1="8.3" y1="0" x2="0" y2="0" pathLength="1"/><circle cx="7" cy="0" r="1.3"/></g>
+        <g class="yy-mark" data-dir="u" transform="rotate(270)"><line x1="8.3" y1="0" x2="0" y2="0" pathLength="1"/><circle cx="7" cy="0" r="1.3"/></g>
+        <line class="yy-bar" x1="0" y1="-9.8" x2="0" y2="9.8"/>
       </svg>
     </span>
   </button>
@@ -365,9 +436,12 @@
 
   <p class="sr-only" id="live" aria-live="polite"></p>
 
+  <script src="js/audio.js"></script>
   <script src="js/consonant.js"></script>
   <script src="js/pond.js"></script>
   <script src="js/metal-1.js"></script>
+  <script src="js/soil.js"></script>
+  <script src="js/fire.js"></script>
   <script src="js/penta.js"></script>
   <script src="js/theme.js"></script>
   <script src="js/links.js"></script>

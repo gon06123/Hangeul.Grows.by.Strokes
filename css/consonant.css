@@ -32,8 +32,8 @@ body[data-view="penta"] { cursor: default; }
 }
 body:not([data-view="tree"]) #tree { visibility: hidden; }
 
-/* ㅇ 연못·ㄴ 불꽃·ㅅ 쇠도 화면 전체 캔버스 (js/pond.js, js/fire.js, js/metal-1.js) */
-#pond, #fire, #metal {
+/* ㅇ 연못·ㄴ 불꽃·ㅅ 쇠·ㅁ 흙도 화면 전체 캔버스 (js/pond.js, js/fire.js, js/metal-1.js, js/soil.js) */
+#pond, #fire, #metal, #earth {
   position: fixed;
   inset: 0;
   display: block;
@@ -46,7 +46,8 @@ body:not([data-view="tree"]) #tree { visibility: hidden; }
 }
 body:not([data-view="pond"]) #pond,
 body:not([data-view="fire"]) #fire,
-body:not([data-view="metal"]) #metal {
+body:not([data-view="metal"]) #metal,
+body:not([data-view="earth"]) #earth {
   visibility: hidden;
   opacity: 0;
   transform: scale(1.03);
@@ -62,7 +63,8 @@ body:not([data-view="metal"]) #metal { transform: none; transition: opacity .9s 
 body:not([data-view="tree"]) [data-scene="tree"],
 body:not([data-view="pond"]) [data-scene="pond"],
 body:not([data-view="fire"]) [data-scene="fire"],
-body:not([data-view="metal"]) [data-scene="metal"] {
+body:not([data-view="metal"]) [data-scene="metal"],
+body:not([data-view="earth"]) [data-scene="earth"] {
   visibility: hidden;
   opacity: 0;
   transition: opacity .35s ease, visibility 0s .35s;
@@ -78,7 +80,9 @@ body:not([data-view="metal"]) [data-scene="metal"] {
   left: calc(var(--edge) + max(4px, min(.26vw, .463vh))); /* 왼쪽 위 버튼들과 같은 세로줄에서 살짝 안쪽 (1920×1080 에서 5px) */
   top: 42%; /* 가운데(50%)보다 조금 위: 아래로 길어지는 설명 카드(이체 등)가 화면 아래에 덜 붙게 */
   z-index: 1;
-  width: max(250px, min(19.792vw, 35.185vh)); /* 380px — 글자를 키운 만큼 넓힘 */
+  /* 폭: 왼쪽 위 버튼 줄(← 저장 ‹ ›)의 오른쪽 끝까지만 — 설명 문단이 버튼 줄과 같은 너비 안에 들어오게.
+     버튼 줄 오른쪽 끝 = --edge + 버튼 4개 + 사이 4.5칸 (.scene-tools 자리 참고), 여기서 위 left 의 살짝 안쪽만큼 뺌 */
+  width: calc(var(--side-btn) * 4 + var(--side-gap) * 4.5 - max(4px, min(.26vw, .463vh)));
   display: flex;
   flex-direction: column;
   pointer-events: none;
@@ -334,8 +338,8 @@ body[data-view="metal"] .cell.is-flying .cell-dot { visibility: hidden; }
 .intro-trio line {
   fill: none;
   stroke: currentColor;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
+  stroke-linecap: butt; /* 각진 끝 (자음 획과 같게) */
+  stroke-dasharray: 1 1.5; /* 틈을 길이보다 길게: 긋기 전에 끝에 비치는 것 없게 */
   stroke-dashoffset: 1;
   animation: intro-draw .5s cubic-bezier(.65, 0, .35, 1) var(--d) forwards;
 }
@@ -346,12 +350,16 @@ body[data-view="metal"] .cell.is-flying .cell-dot { visibility: hidden; }
   transform: scale(0);
   animation: intro-pop .45s var(--ease-spring) var(--d) forwards;
 }
-/* 다섯 기본 자음: 하나씩 살짝 떠오르며 써짐 (1 = 글자 높이) */
-.intro-letter-in {
-  fill: currentColor;
-  opacity: 0;
-  transform: translateY(.25px);
-  animation: intro-rise .6s cubic-bezier(.22, 1, .36, 1) var(--d) forwards;
+/* 다섯 기본 자음: 천·지·인처럼 획 차례대로 그어짐 — 글꼴 글자를 가린 mask 의 획이 그어지며 드러남 (js/penta.js) */
+.intro-letter-in { fill: currentColor; }
+.intro-stroke {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+  stroke-dasharray: 1 1.5; /* 틈을 길이보다 길게: 쓰기 전에 다음 점선이 길 끝에 비치지 않게 */
+  stroke-dashoffset: 1;
+  animation: intro-draw var(--dur, .45s) var(--ease, ease-in-out) var(--d) forwards; /* 글자 하나를 한 붓에 (빠르기는 js) */
 }
 
 .intro-text {
@@ -400,7 +408,6 @@ body[data-view="metal"] .cell.is-flying .cell-dot { visibility: hidden; }
 .intro-trio, .intro-text { transition: opacity .4s ease; }
 .intro.is-leaving .intro-trio,
 .intro.is-leaving .intro-text { opacity: 0; }
-.intro.is-leaving .intro-letter-in { animation: none; opacity: 1; transform: none; } /* 아직 안 써진 글자도 함께 */
 
 @keyframes intro-draw { to { stroke-dashoffset: 0; } }
 @keyframes intro-pop { to { transform: scale(1); } }
@@ -757,7 +764,8 @@ body:not([data-view="penta"]) .scene-tools { display: flex; }
    (좌우 한 쌍, 그다음 상하 한 쌍 번갈아). 위·오른쪽은 양(밝은 화면), 아래·왼쪽은 음(어두운 화면).
    켜진 글자는 js/theme.js 가 버튼의 data-v 로 정함 (0 ㅏ, 1 ㅓ, 2 ㅗ, 3 ㅜ) */
 .yy-glyph svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.yy-glyph line { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+/* 각진 끝 (소개의 ㅡ ㅣ 와 같게). 획은 점 바깥 끝(8.3)에서 기둥 속(0)까지 → 켜지면 점을 덮어 끝이 네모 */
+.yy-glyph line { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: butt; }
 .yy-glyph circle { fill: currentColor; }
 /* 기둥: ㅏ·ㅓ 에서는 ㅣ, ㅗ·ㅜ 에서는 눕혀 ㅡ */
 .yy-bar {

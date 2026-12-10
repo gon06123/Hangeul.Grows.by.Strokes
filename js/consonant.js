@@ -85,6 +85,174 @@
   const easeOutBack = (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2); // 살짝 튕기며 붙음
   const rand = Math.random;
 
+  /* ---------- 소리: 파일 없이 Web Audio 로 만든 숲 소리 (악기 음 없이 잡음을 걸러 만든 자연음) ----------
+     ㅋ 은 가지가 뻗으며 잎이 스치는 쉭 + 마른 가지 톡, ㄲ 은 두 가지라 두 번. 물결로 번지면 잎 스치는 소리가
+     이어져 바람이 나무를 훑는 듯. 자리가 없으면 가지가 버티는 낮은 툭, 열매 ㆁ 은 맺힐 때 작게 톡 (꽃눈 터지듯),
+     땅에 닿으면 흙에 둔하게 툭, 낙엽은 바람결처럼 커졌다 작아지는 사르륵. */
+  const sfx = (() => {
+    let ac = null, out = null, noise = null, lastAuto = 0;
+    // 브라우저는 손으로 누르기 전에는 소리를 막으므로, 누를 때 깨움
+    function wake() {
+      if (!ac) {
+        const HA = window.hangulAudio; // 공용 소리 엔진 (js/audio.js) — 없으면 소리만 안 남
+        ac = HA ? HA.ctx() : null;
+        if (!ac) return;
+        out = ac.createGain();
+        out.gain.value = 0.5;
+        const comp = ac.createDynamicsCompressor();
+        out.connect(comp);
+        comp.connect(HA.out('tree')); // 나무 화면을 나가면 이 출구가 줄어듦
+        noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        const d = noise.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = rand() * 2 - 1;
+      }
+      if (ac.state === 'suspended') ac.resume();
+    }
+    const ready = () => ac && treeOn();
+    const t0 = (delayMs) => ac.currentTime + Math.max(0, delayMs || 0) / 1000;
+    // 사인파 하나: 빠르게 올라 dec 초 동안 사라짐 (f1 이 있으면 그 음까지 미끄러짐)
+    function tone(t, f, vol, dec, f1, type = 'sine') {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f, t);
+      if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dec * 0.6);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      o.connect(g);
+      g.connect(out);
+      o.start(t);
+      o.stop(t + dec + 0.05);
+    }
+    // 거른 잡음 한 줌: 필터(type, f → f1, Q)를 지나 atk 초에 올라 dec 초에 사라짐
+    function hiss(t, { type = 'bandpass', f, f1, Q = 1, vol, atk = 0.005, dec }) {
+      const src = ac.createBufferSource();
+      src.buffer = noise;
+      src.loop = true;
+      const fl = ac.createBiquadFilter();
+      fl.type = type;
+      fl.frequency.setValueAtTime(f, t);
+      if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + atk + dec);
+      fl.Q.value = Q;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + atk);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + atk + dec);
+      src.connect(fl);
+      fl.connect(g);
+      g.connect(out);
+      src.start(t, rand() * 0.8); // 잡음 시작점을 흩어 매번 결이 조금씩 다름
+      src.stop(t + atk + dec + 0.05);
+    }
+    const jit = (v, k = 0.15) => v * (1 + (rand() * 2 - 1) * k);
+    // 잎 스치는 쉭: 높은 잡음이 살짝 올라갔다 내려앉음
+    const leafy = (t, vol, dec = 0.28) =>
+      hiss(t, { f: jit(2200), f1: jit(4200), Q: 0.7, vol, atk: 0.06, dec });
+    // 차분한 스윽: 붓이나 손바닥이 종이를 쓸고 지나가는 마찰음 (바람처럼 뭉근하지 않게)
+    //   - 결: 중고음 대역(약 1.5~3kHz)을 좁게 걸러 종이 사각거림의 '스' 를 만듦
+    //   - 거칠기: 아주 느린 잡음으로 크기를 미세하게 흔들어, 표면을 문지르는 까슬한 질감을 줌
+    //   - 몸통: 낮은 대역을 조금 섞어 손이 닿은 무게감 ('윽')
+    //   - 크기: 부드러운 곡선으로 올라 쓸고 지나간 뒤 스르르 멈춤 (때리는 시작 없음)
+    function swish(t, vol, dur = 0.5) {
+      const atk = dur * 0.3;
+      const end = t + dur;
+      const src = ac.createBufferSource();
+      src.buffer = noise;
+      src.loop = true;
+      // 종이 결
+      const hi = ac.createBiquadFilter();
+      hi.type = 'bandpass';
+      hi.Q.value = 1.4;
+      hi.frequency.setValueAtTime(jit(1700, 0.08), t);
+      hi.frequency.linearRampToValueAtTime(jit(2900, 0.08), t + atk); // 쓸어 나가며 밝아지고
+      hi.frequency.linearRampToValueAtTime(jit(2000, 0.08), end);      // 끝에서 살짝 내려앉음
+      // 손 무게
+      const lo = ac.createBiquadFilter();
+      lo.type = 'bandpass';
+      lo.Q.value = 0.9;
+      lo.frequency.value = jit(650, 0.1);
+      const loG = ac.createGain();
+      loG.gain.value = 0.45;
+      // 까슬한 마찰 질감: 느린 잡음이 크기를 ±35% 흔듦
+      const tex = ac.createGain();
+      tex.gain.value = 1;
+      const grain = ac.createBufferSource();
+      grain.buffer = noise;
+      grain.loop = true;
+      const gLp = ac.createBiquadFilter();
+      gLp.type = 'lowpass';
+      gLp.frequency.value = 35;
+      const gAmt = ac.createGain();
+      gAmt.gain.value = 1.4; // 35Hz 아래로 거르면 크기가 작아져서 키움
+      grain.connect(gLp); gLp.connect(gAmt); gAmt.connect(tex.gain);
+      // 전체 크기
+      const env = ac.createGain();
+      env.gain.setValueAtTime(0, t);
+      env.gain.setTargetAtTime(vol, t, atk / 2.5);
+      env.gain.setTargetAtTime(0, t + atk + dur * 0.25, dur * 0.12);
+      src.connect(hi); hi.connect(tex);
+      src.connect(lo); lo.connect(loG); loG.connect(tex);
+      tex.connect(env); env.connect(out);
+      const off = rand() * 0.8;
+      src.start(t, off); grain.start(t, (off + 0.37) % 1);
+      src.stop(end + 0.5); grain.stop(end + 0.5);
+    }
+    // 물결로 한꺼번에 바뀔 때 소리가 뭉개지지 않게 아주 가까운 것은 거름
+    function thin(auto) {
+      if (!auto) return false;
+      if (ac.currentTime - lastAuto < 0.035) return true;
+      lastAuto = ac.currentTime;
+      return false;
+    }
+    return {
+      wake,
+      // 가획 ㅋ: 가지가 뻗음 — 잎이 쉭 스치고 가지가 톡 (물결로 바뀔 땐 잎 소리만 작게 → 바람결처럼 이어짐)
+      k(genIdx, auto, delayMs) {
+        if (!ready() || thin(auto)) return;
+        const t = t0(delayMs);
+        if (auto) { swish(t, 0.06, 0.4); return; }
+        swish(t, 0.18);
+      },
+      // 병서 ㄲ: 두 가지가 나란히 — 스윽 두 번이 겹쳐 이어짐
+      kk(genIdx, auto) {
+        if (!ready() || thin(auto)) return;
+        const t = t0(0);
+        if (auto) { swish(t, 0.07, 0.45); return; }
+        swish(t, 0.16, 0.5);
+        swish(t + 0.22, 0.12, 0.5);
+      },
+      // 자리가 없음: 굵은 가지가 버티는 낮은 툭
+      thud() {
+        if (!ready()) return;
+        const t = t0(0);
+        hiss(t, { f: 260, Q: 5, vol: 0.4, atk: 0.003, dec: 0.12 });
+        tone(t, 90, 0.15, 0.12, 70);
+      },
+      // 열매 ㆁ 이 맺힘: 꽃눈이 터지듯 작게 톡 (물방울 같은 짧은 뽁)
+      ripen(i, delayMs) {
+        if (!ready()) return;
+        const t = t0(delayMs);
+        tone(t, jit(900, 0.1), 0.07, 0.06, 450);
+        hiss(t, { type: 'highpass', f: 3000, vol: 0.03, atk: 0.002, dec: 0.03 });
+      },
+      // 열매가 흙에 떨어짐: 둔하게 툭
+      bounce() {
+        if (!ready()) return;
+        const t = t0(0);
+        hiss(t, { type: 'lowpass', f: 380, Q: 0.7, vol: 0.45, atk: 0.003, dec: 0.16 });
+        tone(t, jit(110, 0.1), 0.25, 0.14, 60);
+      },
+      // 낙엽이 떨어짐: 바람결처럼 커졌다 작아지는 사르륵
+      rustle() {
+        if (!ready()) return;
+        const t = t0(0);
+        hiss(t, { f: 2600, f1: 1500, Q: 0.6, vol: 0.06, atk: 0.4, dec: 1.6 });
+        for (let i = 0; i < 6; i++) leafy(t + 0.1 + rand() * 1.4, jit(0.04, 0.4), jit(0.2, 0.3)); // 잎 하나하나 스침
+      },
+    };
+  })();
+
   // 글자가 차지하는 가로 범위 [u0, u1]
   function extent(type, side) {
     if (type !== 'ㄲ') return [-T / 2, ARM];
@@ -230,6 +398,7 @@
     n.conv = { at, side: 1, from: 0, until: Infinity };
     growEnd = Math.max(growEnd, at + CONV);
     sprout(n, at, dir);
+    sfx.k(n.gen, auto, at - performance.now());
     if (!auto) {
       touched = true;
       ruleHold = { name: '가획', until: at + 2500 }; // 왼쪽 설명의 가획이 잠깐 진해짐
@@ -250,6 +419,7 @@
     n.conv = { at: now, side, from, until: Infinity };
     growEnd = Math.max(growEnd, now + CONV);
     sprout(n, now);
+    sfx.kk(n.gen, auto);
     if (!auto) {
       touched = true;
       ruleHold = { name: '병서', until: now + 2500 };
@@ -347,7 +517,7 @@
       if (put) fruits.push(put);
     }
     if (!fruits.length) fruits.push(make(nodes[0], ARM * 0.5, nodes[0].s));
-    fruits.forEach((f, i) => { f.start = now + i * 220 + rand() * 80; });
+    fruits.forEach((f, i) => { f.start = now + i * 220 + rand() * 80; sfx.ripen(i, f.start - now + RIPEN * 0.3); });
     growEnd = Math.max(growEnd, ...fruits.map((f) => f.start + RIPEN));
   }
 
@@ -369,6 +539,7 @@
       if (f.cy < floor) continue;
       f.cy = floor;
       f.bounced = true;
+      sfx.bounce();
       f.vy = -Math.min(f.vy * 0.4, 0.5);
       f.vx = (Math.sign(f.cx - rootCenter()) || 1) * (0.05 + rand() * 0.05); // 나무 바깥쪽으로
       f.spin = f.vx / (FR * f.s);
@@ -443,6 +614,8 @@
       });
       n.dropped = true;
     });
+
+    if (leaves.length) sfx.rustle();
 
     const DELAY = 500;
     each(root, (n) => {
@@ -562,6 +735,7 @@
   canvas.addEventListener('pointerdown', (e) => {
     if (!treeOn()) return;
     lastInput = performance.now(); // 안내는 바로 사라짐
+    sfx.wake();
     if (stage === 'falling' || gesture) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     try { canvas.setPointerCapture(e.pointerId); } catch { /* 포인터가 이미 사라진 경우 */ }
@@ -598,10 +772,12 @@
         const n = nearestPending(corner.x, corner.y, now);
         if (n && n.gen >= MAX_GEN) {
           n.shake = now; // 맨 끝 세대는 ㅋ 만 됨
+          sfx.thud();
         } else if (n) {
           const bx = V.ox + n.x * V.U;
           const side = (corner.x >= bx ? 1 : -1) * n.d;
           ok = makeKK(n, side, 0, now) || makeKK(n, -side, 0, now);
+          if (!ok) sfx.thud(); // 양쪽 다 자리가 없음
         }
       } else if (!cancelled && Math.abs(last.x - first.x) >= 1.4 * Math.abs(last.y - first.y)) {
         // 가로로 한 획 → 가획 ㅋ. 글자 가운데를 지나면 그 글자, 빈 곳이면 가장 가까운 ㄱ
@@ -629,6 +805,7 @@
     if (e.target.closest?.('button, a, [role="button"]')) return; // 버튼 누르기는 그대로 둠
     if (e.key !== ' ' && e.key !== 'Enter') return;
     e.preventDefault();
+    sfx.wake();
     const now = performance.now();
     if (isComplete(now)) tapDone(now);
   });
@@ -923,6 +1100,7 @@
     color,
     // 나무를 ㄱ 하나로 되돌리고 화면도 처음 자리로 (그리는 애니메이션 없이 바로)
     reset() {
+      onAt = performance.now(); // 쉬고 있었다면 다시 그리기 시작 (날아오는 ㄱ 이 내려앉을 자리를 미리 그려 둠)
       clearTimeout(fallTimer);
       waves.clear();
       root.children = [];
@@ -1016,10 +1194,20 @@
   });
 
   /* ---------- 매 프레임 ---------- */
+  // 나무 화면이 아니면 쉼 (나간 뒤 1.2초는 더 그리고, 쉴 때 캔버스를 한 번 비워 다시 들어올 때 옛 나무가 번쩍이지 않게).
+  // 원판에서 들어올 땐 reset() 이 onAt 을 당겨 놓아, ㄱ 이 날아오는 동안에도 미리 그려 둠
   let lastT = performance.now();
+  let onAt = -1e9, cleared = false;
   function frame(now) {
-    const dt = Math.max(0, now - lastT);
+    requestAnimationFrame(frame);
+    const dt = Math.min(100, Math.max(0, now - lastT)); // 쉬었다 돌아와도 한 번에 크게 건너뛰지 않게
     lastT = now;
+    if (treeOn()) onAt = now;
+    else if (now - onAt > 1200) {
+      if (!cleared) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); cleared = true; }
+      return;
+    }
+    cleared = false;
     autoStep(now);
     view(dt);
 
@@ -1049,8 +1237,6 @@
 
     if (done && !wasDone && !hanging().length) live.textContent = '나무가 다 자랐습니다. 빈 곳을 누르면 가지 끝에 열매가 맺힙니다.';
     wasDone = done;
-
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 })();

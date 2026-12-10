@@ -321,10 +321,12 @@
   let ac = null, master = null, noiseBuf = null, scrapeGain = null, scrapeBP = null;
   function audioOn() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
-    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ac = null; return; }
+    const HA = window.hangulAudio; // 공용 소리 엔진 (js/audio.js) — 없으면 소리만 안 남
+    ac = HA ? HA.ctx() : null;
+    if (!ac) return;
     master = ac.createGain();
     master.gain.value = 0.5;
-    master.connect(ac.destination);
+    master.connect(HA.out('metal')); // 쇠 화면을 나가면 이 출구가 줄어듦
     const len = ac.sampleRate * 2;
     noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
     const chd = noiseBuf.getChannelData(0);

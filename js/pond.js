@@ -283,9 +283,10 @@
   let actx = null, master = null, noiseBuf = null;
   function wakeAudio() {
     if (!actx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      try { actx = new AC(); } catch { return; }
+      const HA = window.hangulAudio; // 공용 소리 엔진 (js/audio.js) — 없으면 소리만 안 남
+      actx = HA ? HA.ctx() : null;
+      if (!actx) return;
+      const dest = HA.out('pond'); // 연못 화면을 나가면 이 출구가 줄어듦
       master = actx.createGain();
       master.gain.value = 0.6;
       // 물 위의 소리: 높은 쪽을 깎고, 짧은 메아리
@@ -296,8 +297,8 @@
       const fb = actx.createGain();
       fb.gain.value = 0.26;
       master.connect(lp);
-      lp.connect(actx.destination);
-      lp.connect(dl); dl.connect(fb); fb.connect(dl); fb.connect(actx.destination);
+      lp.connect(dest);
+      lp.connect(dl); dl.connect(fb); fb.connect(dl); fb.connect(dest);
     }
     if (actx.state === 'suspended') actx.resume().catch(() => {});
   }
@@ -1517,6 +1518,7 @@
     land() {
       const h = home();
       const now = performance.now();
+      onAt = now; // 쉬고 있었다면 다시 그리기 시작
       if (!buds.length) spawnBuds(now, h);
       // 이 ㅇ 은 그리지 않고 파문만 남김 (이미 가라앉은 것으로 둬서 다음 프레임에 빠짐)
       const L = addLetter(h.x, h.y, h.s, now);
@@ -1528,6 +1530,7 @@
     },
     // 처음 상태로 (들어갈 때, 그리고 나온 뒤 연못이 다 사라지고 나서)
     reset() {
+      onAt = performance.now(); // 비운 연못을 한 번 그려 둠 (다시 들어올 때 옛 연못이 번쩍이지 않게)
       letters.length = 0;
       buds.length = 0;
       pads.length = 0;
@@ -1548,10 +1551,19 @@
   };
 
   /* ---------- 매 프레임 ---------- */
+  // 연못 화면이 아니면 쉼 (나갈 때 스르르 사라지는 1.2초 동안은 더 그리고, 쉴 때 캔버스를 한 번 비움)
   let lastT = performance.now();
+  let onAt = -1e9, cleared = false;
   function frame(now) {
-    const dt = Math.max(0, now - lastT);
+    requestAnimationFrame(frame);
+    const dt = Math.min(100, Math.max(0, now - lastT)); // 쉬었다 돌아와도 한 번에 크게 건너뛰지 않게
     lastT = now;
+    if (pondOn()) onAt = now;
+    else if (now - onAt > 1200) {
+      if (!cleared) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); cleared = true; }
+      return;
+    }
+    cleared = false;
     readColors();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -1577,7 +1589,6 @@
     drawHold(now);
     drawGuide(now, dt);
     updateRules(now);
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 })();
