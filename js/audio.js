@@ -8,6 +8,9 @@
   const outs = new Map(); // 화면 이름 → GainNode
 
   const heard = (view) => document.body.dataset.view === view && !document.hidden;
+  // 화면마다 전체 소리 크기 (사이트가 잔잔하게: 나무·흙·불은 절반쯤으로 줄임)
+  const LEVEL = { tree: 0.45, earth: 0.45, fire: 0.4 };
+  const level = (view) => (heard(view) ? (LEVEL[view] ?? 1) : 0);
 
   // 소리 엔진 (브라우저는 손이 닿기 전엔 소리를 막으므로, 누를 때 불러 깨움)
   function ctx() {
@@ -26,7 +29,7 @@
     let g = outs.get(view);
     if (!g) {
       g = c.createGain();
-      g.gain.value = heard(view) ? 1 : 0;
+      g.gain.value = level(view);
       g.connect(c.destination);
       outs.set(view, g);
     }
@@ -39,10 +42,14 @@
     outs.forEach((g, view) => {
       g.gain.cancelScheduledValues(t);
       g.gain.setValueAtTime(g.gain.value, t);
-      g.gain.linearRampToValueAtTime(heard(view) ? 1 : 0, t + 0.25);
+      g.gain.linearRampToValueAtTime(level(view), t + 0.25);
     });
   }
   new MutationObserver(update).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+
+  // 소리 엔진을 처음 만들 때 기기에 따라 0.2초쯤 멈칫함 → 원판을 돌리거나 화면이 날아드는 중에 걸리지 않게,
+  // 페이지를 여는 순간(아직 아무것도 움직이지 않을 때) 미리 만들어 둠. 브라우저 규칙상 멈춘 채로 있다가 첫 누름에서 ctx() 가 깨움
+  if (AC) { try { ac = new AC(); } catch (_) { ac = null; } }
   document.addEventListener('visibilitychange', update);
 
   window.hangulAudio = { ctx, out };

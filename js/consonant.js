@@ -273,7 +273,18 @@
     readColors();
   }
   // 글자색·바탕색: 음양 버튼으로 화면이 바뀌는 동안에도 따라가도록 매 프레임 읽음
+  // 색은 밝게/어둡게가 바뀌는 동안(바탕 전환 0.6초 + 여유)만 매 프레임 다시 읽음. 평소엔 읽어 둔 값 그대로
+  // (getComputedStyle 를 매 프레임 부르면 스타일 계산을 자꾸 시켜 무거움)
+  let colorsRead = false, colorsUntil = 0;
+  // 밝게/어둡게가 바뀔 때, 화면(장면)이 바뀔 때, 처음 열린 뒤 잠깐은 다시 읽음 (색이 전환 중일 때 읽은 옅은 값에 멈추지 않게)
+  const recolor = () => { colorsUntil = performance.now() + 1200; };
+  new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(recolor).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+  colorsUntil = performance.now() + 3000;
+  window.addEventListener('load', recolor);
   function readColors() {
+    if (colorsRead && performance.now() > colorsUntil) return;
+    colorsRead = true;
     const cs = getComputedStyle(document.body);
     ink = rgb(cs.color);
     paper = rgb(cs.backgroundColor);
@@ -1219,6 +1230,11 @@
     if (done && !wasDone) doneAt = now;
     stepFruits(now, dt);
     leafCue = done && !reduce ? now - doneAt : -1; // 다 자라자마자 끝의 ㅋ 들이 살랑이기 시작 (손을 움직여도 계속)
+
+    // 바닥: 나무가 서 있는 땅 한 줄. ㅅ 쇠 화면의 바닥과 같게 화면 왼쪽 끝부터 오른쪽 끝까지,
+    // 같은 옅기(글자색 22%)·굵기. 나무보다 먼저 그려 줄기가 덮게
+    ctx.fillStyle = color(0.78);
+    ctx.fillRect(0, Math.round(V.oy), W, Math.max(1, Math.min(W / 1920, H / 1080) * 1.6));
 
     // 끝 가지부터 그려서, 부모 가로획이 이음새를 덮게
     const all = [];

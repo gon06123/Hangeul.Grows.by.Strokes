@@ -319,6 +319,9 @@ body[data-view="metal"] .cell.is-flying .cell-dot { visibility: hidden; }
 .penta.is-intro ~ .top-right .yy-glyph { visibility: hidden; }
 .theme-toggle .pol-badge { transition: opacity .5s ease .1s; }
 .penta.is-intro ~ .top-right .pol-badge { opacity: 0; }
+/* 소개가 원판으로 내려앉은 직후: 설명 글·제목은 한 박자 늦게 천천히 떠오름 (js 가 잠깐 붙임) */
+.penta.is-landed .elements,
+.penta.is-landed .penta-eyebrow { transition: opacity .9s ease .2s; }
 
 /* ---------- 처음 들어오면: 프로젝트 소개 (그리는 순서·자리는 js/penta.js) ---------- */
 .intro {
@@ -330,89 +333,10 @@ body[data-view="metal"] .cell.is-flying .cell-dot { visibility: hidden; }
   cursor: pointer;
   transition: background-color .6s ease;
 }
-.intro.is-leaving { background-color: transparent; pointer-events: none; }
-.intro-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.intro-vowel { fill: none; stroke: currentColor; } /* 음양 버튼으로 날아가는 · 와 ㅣ */
-
-/* 천·지·인: 점은 톡 나타나고, ㅡ·ㅣ 는 붓으로 긋듯 그어짐 */
-.intro-trio line {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: butt; /* 각진 끝 (자음 획과 같게) */
-  stroke-dasharray: 1 1.5; /* 틈을 길이보다 길게: 긋기 전에 끝에 비치는 것 없게 */
-  stroke-dashoffset: 1;
-  animation: intro-draw .5s cubic-bezier(.65, 0, .35, 1) var(--d) forwards;
-}
-.intro-trio circle {
-  fill: currentColor;
-  transform-box: fill-box;
-  transform-origin: center;
-  transform: scale(0);
-  animation: intro-pop .45s var(--ease-spring) var(--d) forwards;
-}
-/* 다섯 기본 자음: 천·지·인처럼 획 차례대로 그어짐 — 글꼴 글자를 가린 mask 의 획이 그어지며 드러남 (js/penta.js) */
-.intro-letter-in { fill: currentColor; }
-.intro-stroke {
-  fill: none;
-  stroke: #fff;
-  stroke-linecap: butt;
-  stroke-linejoin: miter;
-  stroke-dasharray: 1 1.5; /* 틈을 길이보다 길게: 쓰기 전에 다음 점선이 길 끝에 비치지 않게 */
-  stroke-dashoffset: 1;
-  animation: intro-draw var(--dur, .45s) var(--ease, ease-in-out) var(--d) forwards; /* 글자 하나를 한 붓에 (빠르기는 js) */
-}
-
-.intro-text {
-  position: absolute;
-  left: 50%;
-  top: var(--intro-text-top, 55%);
-  transform: translateX(-50%);
-  width: min(860px, calc(100% - 32px));
-  text-align: center;
-}
-.intro-text > * {
-  margin: 0;
-  opacity: 0;
-  animation: intro-rise .6s cubic-bezier(.22, 1, .36, 1) var(--d) forwards;
-}
-.intro-title {
-  font-size: max(32px, min(2.708vw, 4.815vh));
-  font-weight: 700;
-  letter-spacing: -.03em;
-  line-height: 1.25;
-}
-.intro-desc {
-  font-size: max(19px, min(1.354vw, 2.407vh)); /* 26px — 소제목 크기 */
-  line-height: 1.6;
-  color: var(--soft);
-}
-.intro-title + .intro-desc { margin-top: max(16px, min(.938vw, 1.667vh)); }
-.intro-hint {
-  display: inline-block;
-  margin-top: max(32px, min(2.083vw, 3.704vh));
-  padding: 8px 12px;
-  border: 0;
-  background: none;
-  font-size: max(16px, min(.99vw, 1.759vh)); /* 19px — 본문 크기 */
-  font-weight: 600;
-  letter-spacing: .04em;
-  color: var(--muted);
-  cursor: pointer;
-  animation:
-    intro-rise .6s cubic-bezier(.22, 1, .36, 1) var(--d) forwards,
-    intro-breathe 2.4s ease-in-out calc(var(--d) + .6s) infinite;
-}
-.intro-hint:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-
-/* 떠날 때: 천·지·인과 글은 사라지고, 다섯 자음만 원판으로 날아감 */
-.intro-trio, .intro-text { transition: opacity .4s ease; }
-.intro.is-leaving .intro-trio,
-.intro.is-leaving .intro-text { opacity: 0; }
-
-@keyframes intro-draw { to { stroke-dashoffset: 0; } }
-@keyframes intro-pop { to { transform: scale(1); } }
-@keyframes intro-rise { to { opacity: 1; transform: none; } }
-@keyframes intro-breathe { 50% { opacity: .45; } }
+/* 원판으로 내려앉는 동안은 바탕이 비쳐 원판 자리가 이어짐. 다 내려앉으면 캔버스가 스르르 걷힘 (흐림 없이 진하기만) */
+.intro.is-leaving { background-color: transparent; }
+.intro.is-gone { opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+.intro-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
 /* ---------- 원판 화면 아래 가운데: About project · Share · Language ---------- */
 .main-links {
@@ -535,7 +459,7 @@ body:not([data-view="penta"]) .main-links,
 }
 
 /* ---------- 왼쪽 그림: 자음 = 오행, 모음 = 음양 ---------- */
-/* 자음마다 한자·소리 자리 이름은 한 덩이로 가운데 맞춤, 동그라미에서 덩이까지 틈은 모두 같게(6) — 위(ㄱ)·옆(ㄴ ㅇ)·아래(ㅁ ㅅ) */
+/* 자음마다 한자·소리 자리 이름은 한 덩이로 가운데 맞춤, 기본자의 반시계 방향 옆 (바깥쪽은 파생자 자리) */
 .about-fig svg { display: block; width: 100%; height: auto; overflow: visible; }
 .about-fig text { text-anchor: middle; dominant-baseline: central; fill: #fff; font-family: var(--font); }
 .fig-ring { fill: none; stroke: rgb(255 255 255 / .35); stroke-width: 1; }
@@ -547,9 +471,11 @@ body:not([data-view="penta"]) .main-links,
 .fig-core-ring { fill: none; stroke: rgb(255 255 255 / .35); stroke-width: 1; stroke-dasharray: 2 3; }
 .about-fig .fig-core-name { font-size: 7.5px; font-weight: 700; fill: rgb(255 255 255 / .75); }
 .about-fig .fig-core-cap { font-size: 5px; font-weight: 600; fill: rgb(255 255 255 / .55); }
-/* 옆 자음(ㄴ 오른쪽, ㅇ 왼쪽): 한자·이름을 동그라미 쪽 끝에 맞춤 → 글이 길어져도(영어) 동그라미를 덮지 않음 */
-.about-fig .fig-side-r { text-anchor: start; }
-.about-fig .fig-side-l { text-anchor: end; }
+/* 파생자: 인트로처럼 바깥으로 갈수록 작게(가획 1단 · 2단), 이체자는 옅게 */
+.about-fig .fig-der { font-weight: 600; }
+.about-fig .fig-d1 { font-size: 16px; }
+.about-fig .fig-d2 { font-size: 13px; }
+.about-fig .fig-odd { font-size: 14px; fill: rgb(255 255 255 / .5); }
 /* 영어: Sky · Earth · Human 이 서로 붙지 않게 조금 작게 */
 :root[lang="en"] .about-fig .fig-core-cap { font-size: 4px; }
 /* 천·지·인 */
@@ -577,6 +503,15 @@ body:not([data-view="penta"]) .main-links,
 @keyframes fig-pop { from { opacity: 0; transform: scale(.3); } }
 .about[open] .fig-node > text { animation: fig-fade .5s ease both; animation-delay: calc(400ms + var(--n) * 180ms); }
 .about[open] .fig-arrows { animation: fig-fade .5s ease 1.1s both; }
+/* 파생자: 기본자가 다 나온 뒤 가획 1단 → 2단 → 이체 차례로 톡 (인트로의 차례와 같게) */
+.about[open] .fig-node > .fig-der {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fig-pop .45s var(--ease-spring) both;
+  animation-delay: calc(1000ms + var(--n) * 90ms);
+}
+.about[open] .fig-node > .fig-d2 { animation-delay: calc(1260ms + var(--n) * 90ms); }
+.about[open] .fig-node > .fig-odd { animation-delay: calc(1600ms + var(--n) * 90ms); }
 @keyframes fig-fade { from { opacity: 0; } }
 .about[open] .fig-core-ring,
 .about[open] .fig-core-name { animation: fig-fade .6s ease 1.2s both; }
@@ -640,12 +575,17 @@ body:not([data-view="penta"]) .main-links,
   letter-spacing: -.04em;
   line-height: 1.12;
 }
-/* 맨 아래 저작권 */
-.about-body > p.about-copy {
-  margin-top: max(28px, min(2.083vw, 3.704vh));
-  font-size: max(14px, min(.833vw, 1.481vh)); /* 16px */
+/* 맨 아래 푸터: 가는 선 아래에 저작권 한 줄 (한국어·영어 모두 같은 영어 문구) */
+.about-foot {
+  margin-top: max(32px, min(2.5vw, 4.444vh));
+  padding-top: max(18px, min(1.25vw, 2.222vh));
+  border-top: 1px solid rgb(255 255 255 / .14);
+  font-size: max(13px, min(.781vw, 1.389vh)); /* 15px */
+  line-height: 1.6;
+}
+.about-foot .about-copy {
   letter-spacing: .02em;
-  color: rgb(255 255 255 / .45);
+  color: rgb(255 255 255 / .38);
 }
 .about-body > p:not(.about-copy) { font-size: max(19px, min(1.354vw, 2.407vh)); line-height: 1.7; color: rgb(255 255 255 / .86); }
 .about-list {
@@ -658,6 +598,23 @@ body:not([data-view="penta"]) .main-links,
   color: rgb(255 255 255 / .78);
 }
 .about-list b { display: block; color: #fff; font-weight: 700; }
+
+/* 원판 글자 ↔ 장면 속 글자: 글자가 날아가는 층 (js/penta.js 의 glide) */
+.dive {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--fg);
+}
+/* 글자가 날아가는 동안: 원판은 바탕 없이 선·글자만 흐려지고(또는 떠오르고), 그 밑에서 장면이 스르르 나타남(또는 사라짐) → 엇갈려 바뀜.
+   장면은 크기를 바꾸지 않음 (날아간 글자가 내려앉을 자리가 어긋나지 않게) */
+body.is-hand .penta { background: transparent; pointer-events: none; }
+body.is-hand .penta ~ .main-links { opacity: 0; visibility: hidden; pointer-events: none; }
+body.is-hand #pond, body.is-hand #fire, body.is-hand #earth { transform: none; }
 
 /* 칸의 ㄱ 이 나무 뿌리 자리로 날아가는 동안 쓰는 층 */
 .flight {
@@ -705,6 +662,8 @@ body:not([data-view="penta"]) .main-links,
   display: none;
 }
 body:not([data-view="penta"]) .to-penta { display: block; }
+
+/* 불 화면의 밤 (js/fire.js): 왼쪽 설명·버튼은 js 가 불빛 모양의 mask-image 를 씌워 빛이 닿는 만큼만 보이게 함 */
 
 /* ---------- 오른쪽 위 한 줄: [저장] [음양] ---------- */
 /* 음양 버튼 폭(양/음 글자)이 바뀌어도 저장 버튼이 바로 왼쪽에 붙어 따라감 */
@@ -894,3 +853,4 @@ body:not([data-view="penta"]) .scene-tools { display: flex; }
 @media (prefers-reduced-motion: reduce) {
   .saved[open], .saved[open]::backdrop, .saved.is-closing, .saved.is-closing::backdrop { animation: none; }
 }
+

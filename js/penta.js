@@ -6,6 +6,9 @@
    ㅅ 이 맨 위에 있을 때 누르면 원판이 사라지고, 원판의 ㅅ 이 그 자리에서 쇠 글자가 되어 떨어진 뒤 위에서 ㅅ 하나가 더 떨어진다 (js/metal-1.js).
    ㅁ 이 맨 위에 있을 때 누르면 원판이 스르르 사라지고 ㅁ 흙더미가 나타난다 (js/soil.js).
    ㄴ 이 맨 위에 있을 때 누르면 원판이 스르르 사라지고 ㄴ 불 지피기가 나타난다 (js/fire.js. 그 파일이 없거나 깨지면 ㄴ 칸만 닫히고 나머지는 그대로).
+   ㅇ · ㅁ · ㄴ 은 원판의 글자가 그대로 날아가 장면 속 글자가 된다 (glide): ㅇ 은 연못 한가운데에 잠겨 첫 파문,
+   ㅁ 은 땅 한가운데 흙알, ㄴ 은 불 지피는 큰 ㄴ. 돌아올 때는 그 글자가 원판의 제 칸으로 날아 돌아간다.
+   (움직임 줄이기 설정이면 날지 않고 바로 바뀜)
    왼쪽 위 돌아가기(←) 버튼이나 Esc 로 돌아온다. */
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
@@ -416,8 +419,64 @@
     return { x: m.e, y: m.f, s: Math.hypot(m.a, m.b), shade: 0 };
   }
 
+  /* ---------- 날아가는 글자 층: 원판 글자와 똑같이 겹친 글자를 화면 위에 띄워 장면 속 글자 자리로 옮김 (glide) ---------- */
+  const dive = el('svg', { class: 'dive', 'aria-hidden': 'true' });
+  const divePlace = el('g');
+  // Pretendard SemiBold 의 글자 윤곽을 그대로 옮긴 path (글꼴 글자 text 와 달리 어떤 크기·기울기에서도 똑같이 그려짐).
+  // 글꼴 크기 100(FONT_PX), 원점 = 글자 쓰기 시작점(바탕선 왼쪽) — 원판의 text 와 같은 좌표
+  const OUTLINE = {
+    'ㄱ': 'M71.19 -59.08L15.23 -59.08L15.23 -50.29L60.45 -50.29L60.45 -12.21L71.19 -12.21Z',
+    'ㄴ': 'M72.36 -22.07L26.37 -22.07L26.37 -59.08L15.53 -59.08L15.53 -13.28L72.36 -13.28Z',
+    'ㅁ': 'M71.58 -59.18L15.43 -59.18L15.43 -12.7L71.58 -12.7ZM26.37 -50.39L60.74 -50.39L60.74 -21.39L26.37 -21.39Z',
+    'ㅅ': 'M48.83 -47.36L48.83 -60.74L38.18 -60.74L38.18 -47.36C38.09 -33.79 28.71 -23.14 11.43 -19.53L16.7 -10.84C29.39 -13.92 38.67 -20.65 43.55 -30.27C48.39 -20.65 57.71 -13.92 70.41 -10.84L75.59 -19.53C58.3 -23.14 48.83 -33.79 48.83 -47.36Z',
+    'ㅇ': 'M43.26 -60.74C27.73 -60.74 15.14 -50.39 15.23 -36.04C15.14 -21.78 27.73 -11.33 43.26 -11.33C58.89 -11.33 71.39 -21.78 71.48 -36.04C71.39 -50.39 58.89 -60.74 43.26 -60.74ZM43.26 -51.37C53.22 -51.37 60.84 -45.21 60.94 -36.04C60.84 -26.86 53.22 -20.41 43.26 -20.41C33.4 -20.41 25.49 -26.86 25.59 -36.04C25.49 -45.21 33.4 -51.37 43.26 -51.37Z',
+  };
+  const diveText = el('path', { 'fill-rule': 'evenodd', fill: 'currentColor' });
+  divePlace.append(diveText);
+  dive.append(divePlace);
+  dive.style.display = 'none';
+  body.append(dive);
+
+  function diveEnd() {
+    dive.style.display = 'none';
+  }
+
   const lerp = (a, b, t) => a + (b - a) * t;
   const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+  /* ---------- 원판 글자 ↔ 장면 속 글자: 글자가 그대로 날아가 장면의 글자가 됨 ----------
+     원판 글자와 똑같이 겹친 글자(dive 층의 윤곽 path)를 from 자리에서 to 자리로 옮김.
+     자리는 { x, y: 잉크 가운데(화면 px), h: 잉크 높이(px), a: 기울기(라디안) }.
+     살짝 떠올랐다 내려앉는 호를 그리고, 크기는 비율로 바뀜. fade(t) 를 주면 투명도도 바꿈. 못 하면 false */
+  const GLIDE_MS = 900;
+  function glide(k, from, to, dur, done, fade) {
+    const ch = CELLS[k].ch, b = inkBox[ch];
+    if (!OUTLINE[ch] || !b || !b.h || !from || !to || !(from.h > 0) || !(to.h > 0)) return false;
+    diveText.setAttribute('d', OUTLINE[ch]);
+    dive.style.display = '';
+    const dx = to.x - from.x, dy = to.y - from.y;
+    const lift = Math.min(Math.hypot(dx, dy) * 0.18, window.innerHeight * 0.1);
+    const a0 = from.a || 0, a1 = to.a || 0;
+    const place = (t) => {
+      const e = easeInOut(t);
+      const x = from.x + dx * e;
+      const y = from.y + dy * e - lift * Math.sin(Math.PI * e);
+      const h = from.h * Math.pow(to.h / from.h, e);
+      const a = ((a0 + (a1 - a0) * e) * 180) / Math.PI;
+      divePlace.setAttribute('transform', `translate(${x} ${y}) rotate(${a}) scale(${h / b.h}) translate(${-b.cx} ${-b.cy})`);
+      diveText.style.opacity = fade ? fade(t) : 1;
+    };
+    place(0);
+    const t0 = performance.now();
+    const frame = (now) => {
+      const t = Math.min(1, (now - t0) / dur);
+      place(t);
+      if (t < 1) requestAnimationFrame(frame);
+      else done();
+    };
+    requestAnimationFrame(frame);
+    return true;
+  }
 
   // 칸의 ㄱ ↔ 나무 뿌리 ㄱ 사이를 낢. toScene: 칸 → 나무면 글꼴 ㄱ 이 나무 ㄱ 으로, 돌아올 때는 그 반대로 바뀌며 남
   function fly(from, to, done, toScene) {
@@ -450,14 +509,15 @@
   // 화면마다: 칸 번호, 되돌리기. 나무만 ㄱ 이 칸 ↔ 뿌리 사이를 날고(cellAt·at), 연못 · 쇠는 화면이 바로 바뀜
   const SCENE = {
     tree: { k: 0, cellAt: cellGlyph, at: () => tree.rootGlyph(), reset: () => tree.reset() },
-    pond: { k: POND, reset: () => pond.reset(), landed: () => pond.land() },
+    // 연못 · 흙 · 불: 원판의 글자가 날아가 장면 속 글자가 됨 (glyph: 그 글자의 자리)
+    pond: { k: POND, reset: () => pond.reset(), landed: () => pond.land(), glyph: () => pond.glyph && pond.glyph() },
     // 쇠: 원판의 ㅅ 이 그 자리·크기 그대로 쇠 화면의 글자가 되어 떨어짐 (from), 이어서 위에서 ㅅ 하나 더
     metal: { k: METAL, from: () => cellInk(METAL), reset: (f) => metal.reset(f), landed: () => metal.land() },
-    // 흙: 연못처럼 화면만 스르르 바뀜 (js/soil.js)
-    earth: { k: EARTH, reset: () => earth.reset(), landed: () => earth.land() },
+    // 흙: 원판의 ㅁ 이 땅 한가운데 흙알이 됨 (js/soil.js)
+    earth: { k: EARTH, reset: () => earth.reset(), landed: () => earth.land(), glyph: () => earth.glyph && earth.glyph() },
   };
-  // 불: 흙처럼 화면만 스르르 바뀜 (js/fire.js 가 있을 때만)
-  if (fire) SCENE.fire = { k: FIRE, reset: () => fire.reset(), landed: () => fire.land() };
+  // 불: 원판의 ㄴ 이 불 지피는 큰 ㄴ 이 됨 (js/fire.js 가 있을 때만)
+  if (fire) SCENE.fire = { k: FIRE, reset: () => fire.reset(), landed: () => fire.land(), glyph: () => fire.glyph && fire.glyph(), hold: (on) => fire.hold && fire.hold(on) };
 
   function enter(scene, push) {
     if (busy || view !== 'penta' || !SCENE[scene]) return;
@@ -465,6 +525,43 @@
     busy = true;
     if (push) { history.pushState({ view: scene }, '', `#${scene}`); pushed = true; }
     turnTo(S.k, true); // 바로 그 칸을 위로 (앞으로 가기로 들어올 때 다른 칸이 위여도 그 칸에서 시작하게)
+    // 연못 · 흙 · 불: 원판의 글자가 날아가 장면 속 글자가 됨. 원판은 흐려지고 장면은 그 밑에서 스르르 나타남
+    // (움직임 줄이기 설정이면 바로)
+    if (!reduce && S.glyph) {
+      const cell = cells[S.k];
+      const from = cellInk(S.k);
+      S.reset();
+      const to = S.glyph(); // 장면 속 그 글자의 자리 (처음 상태 기준)
+      if (to && from.h > 0) {
+        if (S.hold) S.hold(true); // 날아오는 동안 장면은 그 글자를 안 그림
+        cell.classList.add('is-flying');
+        body.classList.add('is-hand');
+        penta.classList.add('is-dim');
+        view = scene;
+        body.dataset.view = scene;
+        const ok = glide(S.k, from, to, GLIDE_MS, () => {
+          cell.classList.remove('is-flying');
+          if (S.hold) S.hold(false); // 내려앉음: 이제 장면이 그 글자를 그림
+          if (S.landed) S.landed();
+          // 날아온 글자는 장면이 그 글자를 한 번 그린 뒤에 치움 (같은 프레임에 치우면 한 프레임 비어 깜빡임)
+          const end = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+            diveEnd(); body.classList.remove('is-hand'); busy = false;
+          }));
+          // 연못: 물에 잠기듯 작아지며 사라지고 파문 / 흙: 흙알로 스며듦
+          if (to.sink) glide(S.k, to, { ...to, h: to.h * 0.5 }, 450, end, (t) => 1 - t);
+          else if (to.fade) glide(S.k, to, to, 380, end, (t) => 1 - t);
+          else end();
+        });
+        if (ok) return;
+        // 못 날리면 그냥 바로
+        cell.classList.remove('is-flying');
+        body.classList.remove('is-hand');
+        if (S.hold) S.hold(false);
+        busy = false;
+        if (S.landed) S.landed();
+        return;
+      }
+    }
     S.reset(S.from ? S.from() : undefined);
     if (S.from) cells[S.k].classList.add('is-flying'); // 원판의 글자는 숨김 (같은 자리에서 쇠 화면 글자가 이어받음)
     penta.classList.add('is-dim'); // 원판은 사라짐 (나무: 바탕만 남은 채 ㄱ 이 날아감)
@@ -478,11 +575,15 @@
     }
     const cell = cells[S.k];
     cell.classList.add('is-flying');
+    // 원판 바탕을 비워 둠: 내려앉는 순간 나무가 원판 바탕에 0.8초 가려져 ㄱ 이 사라졌다 나타나며 깜빡였음
+    body.classList.add('is-hand');
     fly(S.cellAt(), S.at(), () => {
       view = scene;
       body.dataset.view = scene;
       cell.classList.remove('is-flying');
       busy = false;
+      // 원판이 다 숨은 뒤(css 0.8초)에 되돌림
+      setTimeout(() => { if (view === scene) body.classList.remove('is-hand'); }, 900);
     }, true);
   }
 
@@ -491,6 +592,36 @@
     const scene = view;
     const S = SCENE[scene];
     busy = true;
+    // 들어올 때의 거꾸로: 장면 속 글자가 원판의 제 칸으로 날아 돌아감. 장면은 스르르 사라지고 원판이 떠오름
+    if (!reduce && S.glyph) {
+      const cell = cells[S.k];
+      const from = S.glyph(); // 지금 장면 속 그 글자의 자리
+      const to = cellInk(S.k);
+      if (from && to.h > 0) {
+        if (S.hold) S.hold(true);
+        cell.classList.add('is-flying');
+        body.classList.add('is-hand');
+        view = 'penta';
+        body.dataset.view = 'penta';
+        penta.classList.remove('is-dim');
+        // 연못: 물속에서 떠오르듯 작게 시작 / 흙 · 불꽃: 흙알 · 불 속에서 스르르 나타남
+        const start = from.sink ? { ...from, h: from.h * 0.5 } : from;
+        const ok = glide(S.k, start, to, GLIDE_MS, () => {
+          cell.classList.remove('is-flying');
+          diveEnd();
+          body.classList.remove('is-hand');
+          busy = false;
+          svg.focus({ preventScroll: true });
+        }, from.sink || from.fade ? (t) => Math.min(1, t * 4) : null);
+        // 나간 장면은 다 사라진 뒤에 비움
+        setTimeout(() => { if (view === 'penta') S.reset(); }, 1000);
+        if (ok) return;
+        cell.classList.remove('is-flying');
+        body.classList.remove('is-hand');
+        busy = false;
+        return;
+      }
+    }
     const from = S.cellAt ? tree.rootGlyph() : null; // 나무: 지금 그려진 뿌리 ㄱ 에서 출발
     view = 'penta';
     body.dataset.view = 'penta';
@@ -572,25 +703,44 @@
     if (e.key === 'Escape' && view !== 'penta') goBack();
   });
   const hashScene = () => SCENES.find((s) => location.hash === `#${s}`);
-  window.addEventListener('popstate', () => {
+  // 주소(뒤로·앞으로 가기)와 지금 화면을 맞춤. 화면이 바뀌는 중(busy)에 눌렸으면 다 바뀐 뒤에 맞춤
+  // (전엔 바뀌는 중의 뒤로가기를 버려서, 주소는 원판인데 화면은 장면에 남는 일이 있었음)
+  function syncHash() {
+    if (busy) { setTimeout(syncHash, 120); return; }
     const s = hashScene();
     if (s && s === view) return;
-    if (view !== 'penta') leave();
+    if (view !== 'penta') { leave(); if (s) setTimeout(syncHash, 120); } // 앞으로 가기로 다른 장면이면 원판을 거쳐 그리로
     else if (s) enter(s, false);
-  });
+  }
+  window.addEventListener('popstate', syncHash);
 
   // 주소가 #tree·#pond·#metal·#earth 로 열리면 바로 그 화면
   if (hashScene()) {
     view = hashScene();
     body.dataset.view = view;
+    turnTo(SCENE[view].k, true); // 원판도 그 칸이 위로 오게 돌려 둠 (안 하면 뒤로 갈 때 ㄱ 칸에서 빠져나옴)
     penta.classList.add('is-dim');
     if (SCENE[view].landed) requestAnimationFrame(() => SCENE[view].landed());
   }
 
-  /* ---------- 처음 들어오면: 프로젝트 소개 ----------
-     천·지·인(· ㅡ ㅣ)이 그어지고 다섯 기본 자음이 써진 뒤 짧은 설명이 뜸.
-     화면을 누르면(Enter·Space·Esc) 다섯 자음이 원판의 제자리로 내려가 원판이 되고,
-     하늘(·)과 사람(ㅣ)은 오른쪽 위로 날아가 만나 음양 버튼의 ㅏ(어두운 화면이면 ㅓ)가 됨 */
+  /* ---------- 처음 들어오면: 점 하나에서 열일곱 자로 (캔버스) ----------
+     바탕: 훈민정음 해례의 모음 바탕 · ㅡ ㅣ (하늘·땅·사람), 초성 열일곱 자, 오행, 오음(아 角 · 설 徵 · 순 宮 · 치 商 · 후 羽).
+     처음 화면: 숨 쉬는 점 하나와 그 아래 문구 (.intro-title 의 글: 언어를 바꾸면 따라 바뀜)
+     흐름 (누른 뒤 시각):
+       0.0s  문구의 글자들이 가운데부터 차례로 점 속으로 빨려 들어감 (점이 그만큼 부풂)
+       0.45s 점(·, 하늘)이 삼키듯 줄며 누른 쪽으로 살짝 밀렸다가 왼쪽에 앉음
+       0.6s  천지인: ㅡ(땅), ㅣ(사람)이 차례로 그어져 가운데에 · ㅡ ㅣ 가 나란히 섬
+       1.15s 오행: 둘레에서 획이 다섯 방향으로 뻗어 원 위에 닿고, 원이 그어지며 기본자 ㄱ ㄴ ㅁ ㅅ ㅇ 가 써짐 (각자 제 음)
+       2.55s 가획: 기본자에서 글자가 바깥으로 빠져나오며 획이 돋음 ㄱ→ㅋ, ㄴ→ㄷ→ㅌ, ㅁ→ㅂ→ㅍ, ㅅ→ㅈ→ㅊ, ㅇ→ㆆ→ㅎ
+       3.7s  이체: ㆁ ㄹ ㅿ 이 기본자 옆에서 비틀리며 모양을 바꿔 나옴 (옅게) → 모두 열일곱 자
+       5.0s  상생: 원 위로 굵은 획이 누른 쪽 글자부터 한 바퀴. 지나는 글자마다 울리고 뻗어 나간 글자들을 기본자로 거둬들임
+       6.7s  원판: 원이 커지며 진짜 원판 자리로 천천히(2.4s) 내려앉고, 다섯 자음은 원에 붙은 채 시계 방향으로 한 바퀴 돌아 원판 글자 자리에 꼭 맞게 섬.
+             글자는 처음부터 원판과 같은 글꼴(Pretendard SemiBold)이라 바꿔치기해도 이음매가 없음.
+             가운데의 · ㅡ ㅣ 는 셋 다 오른쪽 위 음양 버튼으로 날아감: ㅣ 는 기둥, ㅡ 는 일어서서 기둥에 겹침,
+             · 는 짧은 획이 되어 ㅏ(어두운 화면이면 ㅓ).
+             다 내려앉으면 원판 글자·테두리·버튼이 그 자리에 나타나고 캔버스는 스르르 걷힘
+     누른 방향이 고르는 것: 점에서 누른 쪽에 있는 기운이 맨 먼저 생기고, 상생 한 바퀴도 거기서 시작함.
+     흐르는 중에 또 누르면(Enter·Space·Esc) 곧바로 원판으로 내려앉음 */
   const intro = document.getElementById('intro');
   if (intro && view === 'penta') startIntro();
   else if (intro) intro.remove();
@@ -598,209 +748,586 @@
   function startIntro() {
     busy = true;
     penta.classList.add('is-intro', 'is-intro-frame');
-    const isvg = intro.querySelector('.intro-svg');
-    const text = intro.querySelector('.intro-text');
+    const canvas = intro.querySelector('.intro-canvas');
+    const ctx = canvas.getContext('2d');
+    const titleEl = intro.querySelector('.intro-title');
 
-    // 천·지·인 (점·가로·세로 차례로)
-    const T0 = 300;
-    const trio = el('g', { class: 'intro-trio' });
-    const dot = el('circle');
-    const earth = el('line', { pathLength: 1 });
-    const man = el('line', { pathLength: 1 });
-    [dot, earth, man].forEach((n, i) => n.style.setProperty('--d', `${T0 + i * 350}ms`));
-    trio.append(dot, earth, man);
+    const TAU = Math.PI * 2;
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const ease = easeInOut;
+    const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+    const easeBack = (t) => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
+    const span = (t, a, d) => clamp01((t - a) / d); // a 부터 d 동안 0 → 1
+    const bump = (u) => (u > 0 && u < 1 ? Math.sin(Math.PI * u) : 0);
+    const say = (s) => { if (live) live.textContent = s; };
 
-    // 다섯 기본 자음: 원판 글자와 같은 글꼴·크기 맞춤(fitLetters)을 써서, 날아가 그대로 원판 글자가 됨.
-    // 천·지·인처럼 붓으로 긋듯 획 차례대로 써짐: 글꼴 글자 위에 획 중심선을 따라 그어지는 가리개(mask)를 씌움.
-    // 중심선은 Pretendard SemiBold 100px 글자 좌표(기준선 y = 0)에서 잰 것 — 끝은 글자 밖으로 조금 넘겨 깔끔히 잘리게.
-    // 글자 하나는 한 번에 이어 씀: 여러 획(ㅁ ㅅ)은 길이에 비례해 시간을 나누고, 앞 획이 끝나는 순간 다음 획이
-    // 같은 빠르기로 이어짐 → 멈춤 없이 한 붓. (한 길에 이어 붙이면 크롬이 획마다 점선을 새로 시작해서 따로 둠)
-    // [[굵기, 길], …], 쓰는 시간(ms) — 굵기는 그 획(가로 약 8.8 · 세로 약 11)보다 아주 조금만 굵게: 옆 획이 먼저 비치지 않게.
-    // 꺾인 획(ㄱ ㄴ)도 가로·세로를 나눠 굵기를 따로 줌 (이어지는 빠르기는 같음).
-    // 다 쓰고 나면 가리개를 떼어 냄 → 최종 모양은 언제나 글꼴 그대로
-    const SH = 9.4, SV = 11.4; // 가로 · 세로 획 가리개 굵기
-    const STROKES = {
-      'ㄱ': [[[SH, 'M14 -54.7H71.6'], [SV, 'M65.8 -54.7V-11']], 420],
-      'ㄴ': [[[SV, 'M20.95 -60.3V-12.6'], [SH, 'M26 -17.7H73.6']], 420],
-      'ㅁ': [[[SV, 'M20.9 -60.5V-11.4'], [SH, 'M26 -54.8H72'], [SV, 'M66.15 -54.8V-11.4'], [SH, 'M26 -17.05H61']], 620], // ㅣ → ㄱ → ㅡ
-      'ㅅ': [[[12, 'M43.5 -62V-42C43.5 -30 30 -21 9 -14'], [12, 'M44 -38C48 -27 59 -18 80 -13']], 520], // 왼쪽 삐침 → 오른쪽 내림
-      // 위에서 시작해 왼쪽으로 돌아 한 바퀴 (이음매가 남지 않게 조금 더 돎)
-      'ㅇ': [[[12, 'M43.35 -56.1A22.9 20.1 0 1 0 43.35 -15.9A22.9 20.1 0 1 0 43.35 -56.1A22.9 20.1 0 0 0 37.42 -55.42']], 480],
+    const SW = 0.13; // 둘레로 뻗는 획의 굵기 (칸 크기 배수)
+
+    // 상생 차례 = 원 위 시계 방향 (ㄱ 이 맨 위) = 원판의 칸 차례(CELLS). 소리는 해례의 오음
+    const ELEM = [
+      { base: 'ㄱ', han: '木', hz: 329.63, add: ['ㅋ'], odd: 'ㆁ' },
+      { base: 'ㄴ', han: '火', hz: 392.0, add: ['ㄷ', 'ㅌ'], odd: 'ㄹ' },
+      { base: 'ㅁ', han: '土', hz: 261.63, add: ['ㅂ', 'ㅍ'] },
+      { base: 'ㅅ', han: '金', hz: 293.66, add: ['ㅈ', 'ㅊ'], odd: 'ㅿ' },
+      { base: 'ㅇ', han: '水', hz: 440.0, add: ['ㆆ', 'ㅎ'] },
+    ];
+
+    // 때 (ms, 누른 뒤)
+    const T = {
+      suckDur: 300,
+      p0: 450, poke: 600, trioDur: 300,
+      born: 1150, bornStep: 190, flyDur: 200, writeDur: 420,
+      add1: 2550, addStep: 140, addDur: 620, add2Gap: 540,
+      odd: 3700, oddStep: 120, oddDur: 650,
+      lap: 5000, lapDur: 1500, backDur: 460,
+      wheel: 6700, wheelDur: 1700, // 원판으로 한 바퀴 돌며 내려앉는 시간
     };
-    // 빠르기 곡선: 처음 획은 천천히 출발해 고른 빠르기로 끝, 가운데 획은 고르게, 마지막 획은 고른 빠르기에서 천천히 멈춤
-    const EASE = { one: 'cubic-bezier(.45, 0, .4, 1)', first: 'cubic-bezier(.45, 0, .75, .75)', mid: 'linear', last: 'cubic-bezier(.25, .25, .4, 1)' };
-    const defs = el('defs');
-    const measure = el('path'); // 획 길이 재기용
-    isvg.append(measure);
-    const letters = CELLS.map((c, k) => {
-      const outer = el('g');
-      const inner = el('g', { class: 'intro-letter-in' });
-      const g = glyph(c.ch);
-      inner.append(g);
-      outer.append(inner);
-      const s = STROKES[c.ch];
-      if (s && !reduce) {
-        const [ds, dur] = s;
-        const mask = el('mask', { id: `intro-mask-${k}`, maskUnits: 'userSpaceOnUse', x: -50, y: -150, width: 250, height: 250 });
-        const lens = ds.map(([, d]) => { measure.setAttribute('d', d); return measure.getTotalLength() || 1; });
-        const total = lens.reduce((a, b) => a + b, 0);
-        let at = 1450 + k * 260;
-        ds.forEach(([w, d], i) => {
-          const p = el('path', { class: 'intro-stroke', d, 'stroke-width': w, pathLength: 1 });
-          const t = (dur * lens[i]) / total;
-          const n = ds.length;
-          p.style.setProperty('--d', `${at}ms`);
-          p.style.setProperty('--dur', `${t}ms`);
-          p.style.setProperty('--ease', n === 1 ? EASE.one : i === 0 ? EASE.first : i === n - 1 ? EASE.last : EASE.mid);
-          if (i === n - 1) p.addEventListener('animationend', () => g.removeAttribute('mask'));
-          mask.append(p);
-          at += t;
-        });
-        defs.append(mask);
-        g.setAttribute('mask', `url(#intro-mask-${k})`);
-      }
-      return { outer, k, from: null, g };
-    });
-    measure.remove();
-    isvg.append(defs, trio, ...letters.map((l) => l.outer));
-    fitLetters();
+    T.lapStep = T.lapDur / 5;
+    T.end = T.wheel + T.wheelDur;
 
-    let leaving = false;
-    let trioAt = null; // 천·지·인 자리 (날아갈 때 출발점)
-    function introLayout() {
-      if (leaving) return;
-      const W = window.innerWidth;
-      const H = window.innerHeight;
-      isvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-
-      const L1 = Math.min(H * 0.065, W * 0.1); // 천·지·인 크기
-      const ty = H * 0.17;
-      const sw = L1 * 0.16;
-      const xs = [-1, 0, 1].map((i) => W / 2 + i * L1 * 1.9);
-      trioAt = { xs, ty, sw, L1 };
-      Object.entries({ cx: xs[0], cy: ty, r: sw * 0.95 }).forEach(([k, v]) => dot.setAttribute(k, v));
-      Object.entries({ x1: xs[1] - L1 / 2, y1: ty, x2: xs[1] + L1 / 2, y2: ty, 'stroke-width': sw }).forEach(([k, v]) => earth.setAttribute(k, v));
-      Object.entries({ x1: xs[2], y1: ty - L1 / 2, x2: xs[2], y2: ty + L1 / 2, 'stroke-width': sw }).forEach(([k, v]) => man.setAttribute(k, v));
-
-      const L = Math.min(H * 0.1, (W - 32) / 7.6); // 자음 크기
-      const cy = H * 0.37;
-      letters.forEach((l) => {
-        l.from = { x: W / 2 + (l.k - 2) * 1.6 * L, y: cy, s: L };
-        l.outer.setAttribute('transform', `translate(${l.from.x} ${l.from.y}) scale(${L})`);
-      });
-      text.style.setProperty('--intro-text-top', `${cy + L * 0.5 + Math.max(80, H * 0.13)}px` /* 자음과 제목 사이를 넉넉히 */);
+    /* 캔버스 */
+    let W = 0, H = 0, dpr = 1, ink = '#0e0e0e', bg = '#ffffff';
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      const cw = Math.round(W * dpr), chh = Math.round(H * dpr);
+      if (canvas.width !== cw || canvas.height !== chh) { canvas.width = cw; canvas.height = chh; }
+      const cs = getComputedStyle(document.documentElement);
+      ink = cs.getPropertyValue('--fg').trim() || ink;
+      bg = cs.getPropertyValue('--bg').trim() || bg;
     }
-    introLayout();
-    window.addEventListener('resize', introLayout);
+    resize();
+    window.addEventListener('resize', resize);
+    // 음양 버튼으로 밝은/어두운 화면이 바뀌면 색도 따라감
+    const themeObs = new MutationObserver(resize);
+    themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-    function leave() {
-      if (leaving) return;
-      leaving = true;
-      window.removeEventListener('keydown', onKey, true);
-      intro.classList.add('is-leaving');
-      letters.forEach((l) => l.g.removeAttribute('mask')); // 아직 덜 써진 글자도 다 보이게
-      penta.classList.remove('is-intro-frame'); // 원 테두리가 나타나기 시작
-
-      // 원판 위 각 글자의 화면 자리·기울기·크기 (화면 밖 칸은 화면 밖으로 날아감)
-      const targets = letters.map((l) => {
-        const m = marks[l.k].getScreenCTM();
-        return {
-          x: m.e, y: m.f, s: Math.hypot(m.a, m.b),
-          r: (Math.atan2(m.b, m.a) * 180) / Math.PI,
-          o: CELLS[l.k].open ? 1 : 0.25, // 아직 비어 있는 칸은 옅게
-        };
-      });
-      // 하늘(·)과 사람(ㅣ)이 음양 버튼 자리로: ㅣ 는 기둥, · 는 그 옆 짧은 획이 됨.
-      // 둥근 끝 선 하나로 그려서, 길이 0 이면 점 · 길이가 생기면 획 (버튼 글자와 같은 모양)
-      const yy = document.querySelector('.yy-glyph svg');
-      const yr = yy.getBoundingClientRect();
-      const u = yr.width / 24; // 버튼 글자 viewBox(24) 한 칸
-      const bx = yr.left + yr.width / 2;
-      const by = yr.top + yr.height / 2;
-      const side = document.documentElement.dataset.theme === 'dark' ? -1 : 1; // ㅏ 면 오른쪽, ㅓ 면 왼쪽
-      const { xs, ty, sw, L1 } = trioAt;
-      const flyers = [
-        { // 사람 ㅣ → 기둥 (버튼 글자: (0,-9.8)~(0,9.8), 굵기 2.6, 각진 끝). 소개의 ㅣ 처럼 각진 끝
-          cap: 'butt',
-          a: [xs[2], ty - L1 / 2, xs[2], ty + L1 / 2, sw],
-          b: [bx, by - 9.8 * u, bx, by + 9.8 * u, 2.6 * u],
-        },
-        { // 하늘 · → 켜진 점의 획 (버튼 글자: 각진 끝으로 0~8.3 을 덮음).
-          // 날아가는 동안은 둥근 끝(길이 0 이면 점)이라, 끝점을 반 굵기(1.3)씩 안으로 들여 같은 길이로 내려앉게
-          a: [xs[0], ty, xs[0], ty, sw * 1.9],
-          b: [bx + 1.3 * u * side, by, bx + 7 * u * side, by, 2.6 * u],
-        },
-      ].map((f) => {
-        f.node = el('line', { class: 'intro-vowel', 'stroke-linecap': f.cap || 'round' }); // · 는 둥근 끝 (길이 0 이면 점)
-        isvg.append(f.node);
-        return f;
-      });
-      dot.style.visibility = 'hidden';
-      man.style.visibility = 'hidden';
-      const drawFlyers = (q) => flyers.forEach(({ a, b, node }) => {
-        const v = a.map((s, i) => lerp(s, b[i], q));
-        ['x1', 'y1', 'x2', 'y2', 'stroke-width'].forEach((k, i) => node.setAttribute(k, v[i]));
-        node.style.opacity = lerp(1, 0.8, q); // 버튼은 평소 .8 진하기
-      });
-      drawFlyers(0);
-
-      // 다섯 자음: 원판 중심을 축으로 원 둘레를 따라 시계 방향으로 미끄러져 제자리로.
-      // 한 줄(왼→오 = ㄱ ㄴ ㅁ ㅅ ㅇ)이 원판 위 차례와 같아서, 부채가 펼쳐지듯 서로 엇갈리지 않음
-      // (ㄱ 은 조금, ㅇ 은 오른쪽으로 나가 원판 뒤를 돌아 왼쪽에서 들어옴)
-      const sr = svg.getBoundingClientRect();
-      const disc = { x: sr.left + sr.width / 2, y: sr.top + sr.height / 2 };
-      const deg = (x, y) => (Math.atan2(y - disc.y, x - disc.x) * 180) / Math.PI;
-      const orbit = letters.map((l, i) => {
-        const a = l.from;
-        const b = targets[i];
-        const a0 = deg(a.x, a.y);
-        let d = norm(deg(b.x, b.y) - a0);  // 시계 방향으로 가는 각
-        if (d > 330) d -= 360;             // 아주 조금 거꾸로면 그냥 거꾸로
-        return {
-          a0, a1: a0 + d,
-          r0: Math.hypot(a.x - disc.x, a.y - disc.y),
-          r1: Math.hypot(b.x - disc.x, b.y - disc.y),
-        };
-      });
-
-      const DUR = reduce ? 1 : 1600;   // 자음
-      const V_DUR = reduce ? 1 : 1100; // 하늘·사람
-      const clamp01 = (v) => Math.max(0, Math.min(1, v));
-      const t0 = performance.now();
-      const step = (now) => {
-        const t = clamp01((now - t0) / DUR);
-        drawFlyers(easeInOut(clamp01((now - t0) / V_DUR)));
-        const q = easeInOut(t);
-        letters.forEach((l, i) => {
-          const o = orbit[i];
-          const ang = lerp(o.a0, o.a1, q);
-          const [dx, dy] = at(ang, lerp(o.r0, o.r1, q));
-          // 처음엔 똑바로 서 있다가, 원 바깥을 향하는 기울기로 점점 맞춰 감
-          const r = ang + 90 - (o.a0 + 90) * (1 - q);
-          l.outer.setAttribute('transform',
-            `translate(${disc.x + dx} ${disc.y + dy}) rotate(${r}) scale(${lerp(l.from.s, targets[i].s, q)})`);
-          l.outer.style.opacity = lerp(1, targets[i].o, q);
-        });
-        if (t < 1) { requestAnimationFrame(step); return; }
-        // 내려앉음: 원판 글자·음양 버튼으로 바꿔치기 (소개가 없어지면 음양 버튼이 보임, css)
-        penta.classList.remove('is-intro');
-        window.removeEventListener('resize', introLayout);
-        intro.remove();
-        busy = false;
-        svg.focus({ preventScroll: true });
+    // 소개의 원: 가운데 원(오행) R1, 그 바깥으로 파생자 R2 · R3, 이체는 R2~R3 사이 살짝 옆
+    function geo() {
+      const m = Math.min(W, H);
+      const R1 = m * 0.19;
+      const s1 = R1 * 0.5;
+      return {
+        cx: W / 2, cy: H / 2, m, R1, R2: R1 * 1.62, R3: R1 * 2.18, Rv: R1 * 1.9, dv: 0.36,
+        s1, s2: s1 * 0.8, s3: s1 * 0.64, sv: s1 * 0.7, lw: Math.max(1.2, m * 0.0024),
       };
-      requestAnimationFrame(step);
+    }
+    const ang = (k) => -Math.PI / 2 + (k * TAU) / 5; // ㄱ 이 맨 위, 시계 방향
+    const pt = (g, a, r) => [g.cx + r * Math.cos(a), g.cy + r * Math.sin(a)];
+
+    /* 내려앉을 곳: 진짜 원판(테두리 원)과 다섯 글자·음양 버튼의 화면 자리를 그때그때 잼 (화면 크기가 바뀌어도 맞음) */
+    const rgbOf = (s) => (String(s).match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
+    // '#rrggbb' 또는 'rgb(…)' → [r, g, b] (모르면 null)
+    const toRGB = (s) => {
+      const m = /^#([0-9a-f]{6})$/i.exec(String(s).trim());
+      if (m) { const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+      const v = rgbOf(s);
+      return v.length === 3 ? v : null;
+    };
+    function landing() {
+      const sr = svg.getBoundingClientRect();
+      const disc = { x: sr.left + sr.width / 2, y: sr.top + sr.height / 2, r: (sr.width / 200) * R };
+      const edgeW = parseFloat(getComputedStyle(svg).getPropertyValue('--edge-w')) || 2;
+      const spots = marks.map((mk, k) => {
+        const m = mk.getScreenCTM();
+        const s = Math.hypot(m.a, m.b); // 칸 한 단위의 화면 px
+        const ch = CELLS[k].ch;
+        const box = inkBox[ch];
+        const fill = rgbOf(getComputedStyle(mk.querySelector('.letter')).fill);
+        return {
+          x: m.e, y: m.f, unit: s,
+          h: box ? box.h * fitK * s : s, // 원판 글자의 잉크 높이(px)
+          rot: (Math.atan2(m.b, m.a) * 180) / Math.PI,
+          o: CELLS[k].open ? 1 : 0.25,
+          c: fill.length === 3 ? fill : null,
+        };
+      });
+      const yy = document.querySelector('.yy-glyph svg');
+      const yr = yy ? yy.getBoundingClientRect() : { left: W - 56, top: 32, width: 24, height: 24 };
+      const u = yr.width / 24;
+      return { disc, edgeW, spots, yy: { x: yr.left + yr.width / 2, y: yr.top + yr.height / 2, u } };
     }
 
+    /* 그리기 도구 */
+    // 소개의 글자는 모두 원판과 같은 글꼴(Pretendard SemiBold)로 씀 → 내려앉아 원판 글자와 바꿔치기해도 이음매가 없음.
+    // 잉크 가운데가 (x, y). 크기 F 는 글꼴 px (모든 글자가 같은 F 면 원판처럼 글꼴의 제 비율 그대로)
+    const fontInk = {};
+    function inkOf(ch) {
+      ctx.font = `600 100px ${fam()}`;
+      ctx.textAlign = 'left';          // 재기 전에 맞춤 (문구가 쓴 가운데 맞춤으로 재면 자리가 어긋났음)
+      ctx.textBaseline = 'alphabetic';
+      let b = fontInk[ch];
+      if (!b) {
+        const m = ctx.measureText(ch);
+        b = { l: m.actualBoundingBoxLeft, r: m.actualBoundingBoxRight, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent };
+        if (b.a + b.d > 0) fontInk[ch] = b;
+      }
+      return b;
+    }
+    // 기본자 다섯 가운데 가장 큰 잉크 높이 (100px 에서) — 원판의 fitLetters 와 같은 기준
+    let hMaxBase = 0;
+    const baseH = () => hMaxBase || (hMaxBase = Math.max(1, ...'ㄱㄴㅁㅅㅇ'.split('').map((c) => { const b = inkOf(c); return b.a + b.d; })));
+    const fpx = (s) => (s * 80) / baseH(); // 칸 크기 s(예전 획 글자 단위) → 글꼴 px (가장 큰 기본자의 잉크 높이 = 0.8s)
+    function fontAt(ch, x, y, F, rot, alpha, color = ink) {
+      if (alpha <= 0.003 || F <= 0) return;
+      const b = inkOf(ch);
+      const k = F / 100;
+      ctx.save();
+      ctx.translate(x, y);
+      if (rot) ctx.rotate(rot);
+      ctx.scale(k, k);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.fillText(ch, (b.l - b.r) / 2, (b.a - b.d) / 2);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+    function pad(x, y, r) { // 글자 뒤 바탕: 원 선을 끊음 (원판의 .cell-dot 과 같은 것)
+      if (r <= 0) return;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.fill();
+    }
+    function dot(x, y, r, alpha) {
+      if (r <= 0 || alpha <= 0.003) return;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    function line(x0, y0, x1, y1, lw, alpha, cap = 'butt') {
+      if (alpha <= 0.003 || lw <= 0) return;
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = lw;
+      ctx.lineCap = cap;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    // 처음 화면의 문구: 점 아래 가운데. 누르면 글자마다 점 속으로 빨려 듦 (가운데 글자부터)
+    const fam = () => getComputedStyle(body).fontFamily;
+    // t: 누른 뒤 시간 (누르기 전엔 -1). 돌려주는 값: 점에 닿은 글자의 비율 (점이 그만큼 부풂)
+    function drawPhrase(g, t, fade = 1) {
+      const phrase = (titleEl && titleEl.textContent.trim()) || '';
+      if (!phrase) return 1;
+      // 아주 크게: 1920×1080 에서 86px 쯤. 좁은 화면에서는 화면 폭의 90% 안에 들어오게 줄임
+      let fs = Math.max(28, Math.min(96, g.m * 0.08));
+      ctx.font = `600 ${fs}px ${fam()}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      let total = ctx.measureText(phrase).width;
+      if (total > W * 0.9) {
+        fs *= (W * 0.9) / total;
+        ctx.font = `600 ${fs}px ${fam()}`;
+        total = ctx.measureText(phrase).width;
+      }
+      ctx.fillStyle = ink;
+      const x0 = g.cx - total / 2;
+      const y0 = g.cy + Math.max(70, g.R1 * 0.62) + fs * 0.5;
+      let n = 0, got = 0;
+      for (let i = 0; i < phrase.length; i++) {
+        const ch = phrase[i];
+        if (ch === ' ') continue;
+        n++;
+        const cx = x0 + ctx.measureText(phrase.slice(0, i)).width + ctx.measureText(ch).width / 2;
+        let x = cx, y = y0, s = 1, a = 0.8 * fade;
+        if (t >= 0) {
+          const dx = cx - g.cx;
+          const delay = (Math.abs(dx) / (total / 2)) * (T.p0 - T.suckDur);
+          const u = span(t, delay, T.suckDur);
+          if (u >= 1) { got++; continue; }
+          const p = u * u; // 점점 빨라지며 빨려 듦
+          const curl = Math.sin(Math.PI * p) * 0.18 * Math.hypot(dx, y0 - g.cy) * Math.sign(dx || 1);
+          x = lerp(cx, g.cx, p) - curl * 0.15;
+          y = lerp(y0, g.cy, p) + curl * 0.35;
+          s = lerp(1, 0.2, p);
+          a *= 1 - Math.pow(p, 4);
+        }
+        if (a <= 0.003) continue;
+        ctx.globalAlpha = a;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(s, s);
+        ctx.fillText(ch, 0, 0);
+        ctx.restore();
+      }
+      // 그 아래 작게 '화면을 클릭해 시작하세요': 문구보다 늦게 나타나 천천히 숨 쉬듯 진해졌다 옅어짐 (진하기만). 누르면 곧바로 사라짐
+      const hint = (hintEl && hintEl.textContent.trim()) || '';
+      const ha = hint ? hintK * (t >= 0 ? 1 - span(t, 0, 200) : 1) : 0;
+      if (ha > 0.003) {
+        const hs = Math.max(14, fs * 0.26);
+        ctx.font = `400 ${hs}px ${fam()}`;
+        ctx.globalAlpha = ha;
+        ctx.fillText(hint, g.cx, y0 + fs * 0.6 + hs * 1.6);
+      }
+      ctx.globalAlpha = 1;
+      return n ? got / n : 1;
+    }
+    const hintEl = intro.querySelector('.intro-hint');
+    let hintK = 0; // 안내 문구의 진하기 (drawIdle 이 정함)
+    function han(ch, x, y, size, alpha) {
+      if (alpha <= 0.003) return;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = ink;
+      ctx.font = `500 ${size}px ${fam()}`; // 원판 설명의 한자(.el-hanja)와 같은 글꼴·굵기
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(ch, x, y);
+      ctx.globalAlpha = 1;
+    }
+
+    /* 소리 (누를 때 켜짐): 공용 소리 엔진(js/audio.js)의 원판 출구로. 사이트가 잔잔하게 작게 */
+    let ac = null, master = null;
+    function audio() {
+      const HA = window.hangulAudio;
+      const c = HA ? HA.ctx() : null;
+      if (!c) return null;
+      if (!ac) {
+        ac = c;
+        const dest = HA.out('penta');
+        const comp = ac.createDynamicsCompressor();
+        master = ac.createGain();
+        master.gain.value = 0.5;
+        master.connect(comp);
+        comp.connect(dest);
+      }
+      return ac;
+    }
+    function whoosh() { // 글자들이 점으로 빨려 드는 바람 소리
+      if (!ac) return;
+      const t0 = ac.currentTime, dur = 0.5;
+      const n = Math.floor(ac.sampleRate * dur);
+      const buf = ac.createBuffer(1, n, ac.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / n);
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      const f = ac.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = 1.2;
+      f.frequency.setValueAtTime(300, t0);
+      f.frequency.exponentialRampToValueAtTime(2400, t0 + dur);
+      const g = ac.createGain();
+      g.gain.value = 0.05;
+      src.connect(f);
+      f.connect(g);
+      g.connect(master);
+      src.start(t0);
+    }
+
+    /* 상태 */
+    let state = 'idle'; // idle(점 하나) | play | done
+    let t0 = 0;
+    let k0 = 0;         // 맨 먼저 생기는 기운 (누른 쪽)
+    let clickAng = -Math.PI / 2;
+    const idleAt = performance.now();
+    const events = [];
+
+    function schedule() {
+      events.length = 0;
+      const add = (at, fn) => events.push({ at, fn });
+      // 소리는 문구가 점으로 빨려 드는 바람 소리 하나뿐 (나머지 음은 뺐음)
+      add(0, whoosh);
+      events.sort((a, b) => a.at - b.at);
+    }
+
+    function start(x, y) {
+      const dx = x - W / 2, dy = y - H / 2;
+      clickAng = Math.hypot(dx, dy) < 6 ? -Math.PI / 2 : Math.atan2(dy, dx);
+      // 누른 쪽에 가장 가까운 자리 (ㄱ 위, 시계 방향으로 ㄴ ㅁ ㅅ ㅇ)
+      k0 = ((Math.round((clickAng + Math.PI / 2) / (TAU / 5)) % 5) + 5) % 5;
+      if (reduce) { finish(); return; } // 움직임 줄이기: 곧바로 원판
+      audio();
+      schedule();
+      t0 = performance.now();
+      state = 'play';
+      say('가운데에 · ㅡ ㅣ 가 서고, 그 둘레에서 다섯 획이 뻗어 나가 원 위에 기본자 ㄱ ㄴ ㅁ ㅅ ㅇ 로 생겨나며, 획을 더해 열일곱 자가 됩니다');
+    }
+    // 흐르는 중에 또 누르면: 남은 장면을 건너뛰고 곧바로 원판으로 내려앉음 (건너뛴 소리는 내지 않음)
+    function skip() {
+      const t = performance.now() - t0;
+      if (t >= T.wheel) return;
+      t0 -= T.wheel - t;
+      while (events.length && events[0].at < T.wheel) events.shift();
+    }
+
+    /* 장면 */
+    function drawIdle(now) {
+      const g = geo();
+      const d0 = g.R1 * 0.07;
+      const s = (now - idleAt) / 1000;
+      // 숨 쉬는 점 하나, 이따금 둘레로 옅은 물결 (눌러 보고 싶게)
+      const u = (s % 2.6) / 2.6;
+      if (!reduce && s > 0.6) {
+        ctx.globalAlpha = 0.22 * (1 - u);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = g.lw;
+        ctx.beginPath();
+        ctx.arc(g.cx, g.cy, d0 + g.R1 * 0.38 * easeOut(u), 0, TAU);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      dot(g.cx, g.cy, d0 * (1 + (reduce ? 0 : 0.08 * Math.sin((s * TAU) / 1.8))), 1);
+      // 안내 문구: 1.4초 뒤 스르르, 그다음 0.35 ~ 0.6 사이로 느리게 숨 쉼
+      hintK = reduce ? 0.5 : span(s, 1.4, 0.8) * (0.475 + 0.125 * Math.sin(((s - 2.2) * TAU) / 3.2));
+      drawPhrase(g, -1, reduce ? 1 : span(s, 0.2, 0.7)); // 문구는 점보다 조금 늦게 스르르
+    }
+
+    function drawPlay(t) {
+      const g = geo();
+      const w = ease(span(t, T.wheel, T.wheelDur)); // 원판으로 바뀌는 정도
+      const land = w > 0 ? landing() : null;
+      const C = land ? [lerp(g.cx, land.disc.x, w), lerp(g.cy, land.disc.y, w)] : [g.cx, g.cy];
+      const Rr = land ? lerp(g.R1, land.disc.r, w) : g.R1;
+      const ringW = land ? lerp(g.lw, land.edgeW, w) : g.lw;
+      const idxOf = (k) => (k - k0 + 5) % 5;
+
+      // 1. 오행의 원: 누른 쪽 자리에서 시계 방향으로 그어짐
+      const pr = span(t, T.born + T.flyDur, T.bornStep * 5);
+      if (pr > 0) {
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = ringW;
+        ctx.lineCap = 'butt';
+        ctx.beginPath();
+        if (pr >= 1) ctx.arc(C[0], C[1], Rr, 0, TAU);
+        else ctx.arc(C[0], C[1], Rr, ang(k0), ang(k0) + TAU * pr);
+        ctx.stroke();
+      }
+
+      // 2. 상생 한 바퀴: 원 위로 굵은 획이 꼬리를 끌며 누른 쪽 글자부터 시계 방향으로
+      const lu = span(t, T.lap, T.lapDur);
+      if (lu > 0 && lu < 1) {
+        const ea = ang(k0) + TAU * lu;
+        ctx.strokeStyle = ink;
+        ctx.lineCap = 'butt';
+        for (let i = 0; i < 14; i++) {
+          ctx.globalAlpha = 0.9 * (1 - i / 14);
+          ctx.lineWidth = ringW * (3.2 - (1.8 * i) / 14);
+          ctx.beginPath();
+          ctx.arc(C[0], C[1], Rr, ea - (i + 1) * 0.045, ea - i * 0.045 + 0.004);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // 3. 가운데: 모음의 바탕 · ㅡ ㅣ
+      const side = document.documentElement.dataset.theme === 'dark' ? -1 : 1; // ㅏ 면 오른쪽, ㅓ 면 왼쪽
+      const tsw = g.R1 * 0.062; // ㅡ ㅣ 굵기
+      const gap = g.R1 * 0.37;  // 가운데에서 · 와 ㅣ 까지
+      const half = g.R1 * 0.17; // ㅡ ㅣ 반 길이
+      const got = t < T.p0 + T.suckDur ? drawPhrase(g, t) : 1;
+      const full = t < T.p0 ? got : 1 - span(t, T.p0, 220);
+      const u0 = span(t, T.p0, T.poke - T.p0);
+      const off = g.R1 * 0.08 * Math.sin(Math.PI * u0);
+      const sit = ease(span(t, T.poke, T.trioDur));
+      const dx0 = lerp(g.cx + Math.cos(clickAng) * off, g.cx - gap, sit);
+      const dy0 = lerp(g.cy + Math.sin(clickAng) * off, g.cy, sit);
+      const r0d = g.R1 * 0.07 * (1 + 0.45 * full);
+      // 원판으로 바뀔 때 세 모음이 모두 오른쪽 위 음양 버튼으로 날아감 (조금씩 엇갈려 ㅣ → ㅡ → · 차례로):
+      //   ㅣ(사람) → 버튼의 기둥, ㅡ(땅) → 날아가며 일어서서 기둥에 겹쳐 하나가 됨, ·(하늘) → 기둥 옆 짧은 획 (ㅏ · ㅓ)
+      const fly = (delay) => (land ? ease(span(t, T.wheel + delay, T.wheelDur - 500)) : 0);
+      const wI = fly(0), wE = fly(150), wD = fly(300);
+      if (!land) dot(dx0, dy0, r0d, 1);
+      else {
+        // · → 버튼 글자의 짧은 획 (둥근 끝 선: 길이 0 이면 점, 내려앉으며 획이 됨)
+        const { x: bx, y: by, u } = land.yy;
+        const ax = lerp(dx0, bx + 1.3 * u * side, wD), bx2 = lerp(dx0, bx + 7 * u * side, wD);
+        line(ax, lerp(dy0, by, wD), bx2, lerp(dy0, by, wD), lerp(r0d * 2, 2.6 * u, wD), lerp(1, 0.8, wD), 'round');
+      }
+      const pE = span(t, T.poke, T.trioDur); // ㅡ: 왼쪽에서 오른쪽으로
+      if (pE > 0) {
+        if (!land) line(g.cx - half, g.cy, g.cx - half + 2 * half * easeOut(pE), g.cy, tsw, 1);
+        else {
+          // 버튼 가운데로 날아가며 90° 일어서고, 길이·굵기는 버튼 기둥에 맞춰짐
+          const { x: bx, y: by, u } = land.yy;
+          const ex = lerp(g.cx, bx, wE), ey = lerp(g.cy, by, wE);
+          const eh = lerp(half, 9.8 * u, wE), th = (Math.PI / 2) * wE;
+          const c = Math.cos(th) * eh, s2 = Math.sin(th) * eh;
+          line(ex - c, ey - s2, ex + c, ey + s2, lerp(tsw, 2.6 * u, wE), lerp(1, 0.8, wE));
+        }
+      }
+      const pI = span(t, T.poke + 150, T.trioDur); // ㅣ: 위에서 아래로
+      if (pI > 0) {
+        const tx = land ? land.yy.x : g.cx + gap, ty = land ? land.yy.y : g.cy;
+        const th = land ? 9.8 * land.yy.u : half, tw2 = land ? 2.6 * land.yy.u : tsw;
+        const ix = lerp(g.cx + gap, tx, wI), iy = lerp(g.cy, ty, wI), ih = lerp(half, th, wI);
+        line(ix, iy - ih, ix, iy - ih + 2 * ih * easeOut(pI), lerp(tsw, tw2, wI), lerp(1, 0.8, wI));
+      }
+
+      // 4. 다섯 기운: 가운데 둘레에서 획이 하나씩 뻗어 나가 원 위 제자리에 닿으면 그 자리에서 기본자가 써짐
+      const r0 = g.R1 * 0.48;
+      ELEM.forEach((E, k) => {
+        const u = span(t, T.born + idxOf(k) * T.bornStep, T.flyDur);
+        if (u <= 0 || u >= 1) return;
+        const a = ang(k);
+        const head = lerp(r0, g.R1, easeOut(u));
+        const tail = Math.max(r0, head - g.R1 * 0.3 * (1 - 0.6 * u));
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = g.s1 * SW;
+        ctx.lineCap = 'butt';
+        ctx.beginPath();
+        ctx.moveTo(...pt(g, a, tail));
+        ctx.lineTo(...pt(g, a, head));
+        ctx.stroke();
+      });
+
+      // 5. 파생자 · 이체 (기본자 뒤에 그림 — 거둬들일 때 기본자 속으로 들어가게)
+      const rad = [g.R1, g.R2, g.R3], sz = [g.s1, g.s2, g.s3];
+      ELEM.forEach((E, k) => {
+        const idx = idxOf(k);
+        const a = ang(k);
+        const back = span(t, T.lap + idx * T.lapStep + 60, T.backDur); // 상생 기운이 지나가면 거둬들임
+        if (back >= 1) return;
+        const b = ease(back);
+        E.add.forEach((ch, j) => {
+          const u = span(t, T.add1 + idx * T.addStep + j * T.add2Gap, T.addDur);
+          if (u <= 0) return;
+          const mv = ease(clamp01(u / 0.8));
+          const Rd = lerp(lerp(rad[j], rad[j + 1], mv), g.R1, b);
+          const s = lerp(lerp(sz[j], sz[j + 1], mv) * (1 + 0.14 * bump(span(u, 0.72, 0.28))), g.s1, b);
+          const [x, y] = pt(g, a, Rd);
+          // 앞 글자(기본자 또는 앞의 가획자)로 빠져나와, 획이 돋듯 이 글자로 바뀜 (진하기만)
+          const prev = j ? E.add[j - 1] : E.base;
+          const grow = clamp01((u - 0.3) / 0.55);
+          fontAt(prev, x, y, fpx(s), 0, (1 - b) * clamp01(u / 0.25) * (1 - grow));
+          fontAt(ch, x, y, fpx(s), 0, (1 - b) * grow);
+        });
+        if (E.odd) {
+          const u = span(t, T.odd + idx * T.oddStep, T.oddDur);
+          if (u > 0) {
+            const e = ease(u);
+            const Rd = lerp(lerp(g.R1, g.Rv, e), g.R1, b);
+            const A = lerp(lerp(a, a + g.dv, e), a, b);
+            const s = lerp(lerp(g.s1, g.sv, e), g.s1, b);
+            const m = clamp01((u - 0.2) / 0.6);
+            const rot = 0.6 * Math.sin(Math.PI * m);
+            const alpha = 0.5 * (1 - b);
+            const [x, y] = pt(g, A, Rd);
+            if (m < 1) fontAt(E.base, x, y, fpx(s), rot, alpha * (1 - m));
+            fontAt(E.odd, x, y, fpx(s), rot, alpha * m);
+          }
+        }
+      });
+
+      // 6. 기본자: 기운이 닿은 자리에서 써짐. 파생자를 거둬들일 때도 크기는 그대로 (커지며 울리던 것은 뺐음).
+      //    원판으로 바뀌면 원에 붙은 채 시계 방향으로 한 바퀴 돌며 원판 글자 자리 · 기울기 · 크기 · 색으로 꼭 맞춰 내려앉음
+      ELEM.forEach((E, k) => {
+        const idx = idxOf(k);
+        const tw = T.born + idx * T.bornStep + T.flyDur;
+        if (t < tw) return;
+        const pw = span(t, tw, T.writeDur);
+        const s = g.s1 * lerp(0.82, 1, easeBack(clamp01(pw * 1.2)));
+        const a0 = -90 + k * 72;
+        let x, y, rot = 0, alpha = clamp01(pw * 1.6), color = ink, padR = s * 0.62 * clamp01(pw * 2);
+        let F = fpx(s);
+        if (!land) {
+          [x, y] = pt(g, (a0 * Math.PI) / 180, g.R1);
+        } else {
+          const sp = land.spots[k];
+          const dg = (Math.atan2(sp.y - land.disc.y, sp.x - land.disc.x) * 180) / Math.PI;
+          const a1 = a0 + shortest(dg - a0) + 360;            // 시계 방향으로 한 바퀴 돌아 제자리로
+          const aa = lerp(a0, a1, w);
+          const rr = lerp(g.R1, Math.hypot(sp.x - land.disc.x, sp.y - land.disc.y), w);
+          x = C[0] + rr * Math.cos((aa * Math.PI) / 180);
+          y = C[1] + rr * Math.sin((aa * Math.PI) / 180);
+          const out = aa + 90;                                 // 바깥을 향해 섬
+          rot = ((out + shortest(sp.rot - (a1 + 90))) * w * Math.PI) / 180;
+          F = lerp(F, (100 * sp.unit) / baseH(), w);         // 원판 글자와 같은 글꼴 크기로
+          alpha = lerp(alpha, sp.o, w);
+          if (sp.c) {
+            const from = toRGB(ink);
+            color = `rgb(${(from || sp.c).map((v, j) => Math.round(lerp(v, sp.c[j], w))).join(',')})`;
+          }
+          padR = lerp(padR, 0.75 * sp.unit, w);                // 원판 .cell-dot 크기로
+        }
+        pad(x, y, padR);
+        fontAt(E.base, x, y, F, rot, alpha, color);
+
+        // 오행 한자: 기본자 안쪽에 옅게 (원판으로 바뀌기 시작하면 사라짐)
+        const ha = 0.5 * span(t, tw + 150, 350) * (1 - span(t, T.wheel, 450));
+        if (ha > 0) {
+          const [hx, hy] = pt(g, ang(k), g.R1 * 0.58);
+          han(E.han, hx, hy, g.s1 * 0.34, ha);
+        }
+      });
+    }
+
+    /* 매 프레임 */
+    let raf = 0, ended = false;
+    function frame(now) {
+      raf = 0;
+      if (ended) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, W, H);
+      try {
+        if (state === 'idle') drawIdle(now);
+        else {
+          const t = now - t0;
+          while (events.length && events[0].at <= t) events.shift().fn();
+          if (t >= T.wheel) intro.classList.add('is-leaving'); // 바탕을 걷어 원판 자리가 이어지게
+          if (t >= T.end) { drawPlay(T.end); finish(); return; }
+          drawPlay(t);
+        }
+      } catch (err) {
+        console.error(err);
+        finish(); // 그리다 막혀도 원판은 쓸 수 있게
+        return;
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+    say('점 하나. 누르면 시작합니다');
+
+    // 소개를 걷고 원판을 쓸 수 있게 (한 번만): 원판 글자 · 테두리 · 음양 버튼을 바로 보이고, 캔버스는 스르르 걷힘
+    function finish() {
+      if (ended) return;
+      ended = true;
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('resize', resize);
+      themeObs.disconnect();
+      const frameEls = art.querySelectorAll('.edge, .cell-dot');
+      frameEls.forEach((n) => { n.style.transition = 'none'; });
+      penta.classList.add('is-landed');
+      penta.classList.remove('is-intro', 'is-intro-frame');
+      void penta.offsetWidth;
+      frameEls.forEach((n) => { n.style.transition = ''; });
+      intro.classList.add('is-leaving', 'is-gone');
+      setTimeout(() => intro.remove(), reduce ? 0 : 550);
+      setTimeout(() => penta.classList.remove('is-landed'), 1300);
+      busy = false;
+      say('');
+      svg.focus({ preventScroll: true });
+    }
+
+    function tap(x, y) {
+      if (ended) return;
+      if (state === 'idle') start(x, y);
+      else skip();
+    }
     function onKey(e) {
       if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
       // 아래 About project · Share · Language 를 쓰는 중이면 그쪽 키로 둠 (창 닫기 Esc 등)
       if (document.querySelector('dialog[open]') || e.target.closest?.('.main-links')) return;
       e.preventDefault();
       e.stopPropagation();
-      leave();
+      if (!e.repeat) tap(W / 2, H / 2);
     }
-    intro.addEventListener('click', leave);
+    intro.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      tap(e.clientX, e.clientY);
+    });
     window.addEventListener('keydown', onKey, true);
   }
 })();

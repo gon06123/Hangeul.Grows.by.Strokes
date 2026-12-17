@@ -41,7 +41,18 @@
   const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(0, Math.min(1, a))})`;
   const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
   const isDark = () => document.documentElement.dataset.theme === 'dark';
+  // 색은 밝게/어둡게가 바뀌는 동안(바탕 전환 0.6초 + 여유)만 매 프레임 다시 읽음. 평소엔 읽어 둔 값 그대로
+  // (getComputedStyle 를 매 프레임 부르면 스타일 계산을 자꾸 시켜 무거움)
+  let colorsRead = false, colorsUntil = 0;
+  // 밝게/어둡게가 바뀔 때, 화면(장면)이 바뀔 때, 처음 열린 뒤 잠깐은 다시 읽음 (색이 전환 중일 때 읽은 옅은 값에 멈추지 않게)
+  const recolor = () => { colorsUntil = performance.now() + 1200; };
+  new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(recolor).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+  colorsUntil = performance.now() + 3000;
+  window.addEventListener('load', recolor);
   function readColors() {
+    if (colorsRead && performance.now() > colorsUntil) return;
+    colorsRead = true;
     const cs = getComputedStyle(document.body);
     ink = rgb(cs.color);
     paper = rgb(cs.backgroundColor);
@@ -60,10 +71,31 @@
   //   prof (세로줄마다 맨 위 · 맨 아래 잉크), edge (획 가장자리 점 + 바깥 방향), ox, oy, inkH, top, bottom,
   //   I (단위 질량 관성), mask · mx · my (ㅆ · ㅉ 만: 휜 모양 그림) }
   const shapes = {};
-  function buildShapes() {
+  // missing: 아직 안 만든 글자만 (미리 만들어 둔 것은 건너뜀)
+  function buildShapes(missing) {
     fam = getComputedStyle(document.body).fontFamily;
-    for (const c of CHARS) { const s = makeShape(c); if (s) shapes[c] = s; }
+    for (const c of CHARS) { if (missing && shapes[c]) continue; const s = makeShape(c); if (s) shapes[c] = s; }
     for (const b of bodies) if (shapes[b.ch]) b.shape = shapes[b.ch];
+  }
+  // 글자 모양 계산은 여섯 글자에 0.1초 넘게 걸려, 쇠 화면에 처음 들어가는 순간 한 번 멈칫했음 →
+  // 원판이 가만히 있어 브라우저가 한가할 때 한 글자씩 미리 만들어 둠 (소개 중에는 기다림)
+  let pressing = 0, pressedAt = 0;
+  document.addEventListener('pointerdown', () => { pressing++; pressedAt = performance.now(); }, true);
+  const unpress = () => { pressing = 0; pressedAt = performance.now(); };
+  document.addEventListener('pointerup', unpress, true);
+  document.addEventListener('pointercancel', unpress, true);
+  function prebuild(dl) {
+    const c = CHARS.find((ch) => !shapes[ch]);
+    if (!c) return;
+    const calm = !document.getElementById('intro') && !pressing && performance.now() - pressedAt > 1500 &&
+      document.body.dataset.view === 'penta' && dl.timeRemaining() > 6;
+    if (calm) {
+      fam = getComputedStyle(document.body).fontFamily;
+      const s = makeShape(c);
+      if (!s) return;
+      shapes[c] = s;
+    }
+    setTimeout(() => requestIdleCallback(prebuild, { timeout: 60000 }), calm ? 120 : 400);
   }
   function makeShape(chr) {
     const S = Math.round(FONT * 1.5);
@@ -1048,7 +1080,10 @@
 
   /* ---------- 글자가 바뀜: 가획 · 병서 · 이체 ---------- */
   const cards = document.querySelectorAll('.side-info[data-scene="metal"] .rule');
+  let cardNow = null;
   function showCard(name) {
+    if (name === cardNow) return;
+    cardNow = name;
     cards.forEach((c) => c.classList.toggle('is-active', c.dataset.rule === name));
   }
   function swap(b, next) {
@@ -1242,6 +1277,7 @@
   const G_FIRST = 2.4, G_IDLE = 9;  // 안내가 나오기까지 (초): 처음 / 한 번 해 본 뒤
   const G_PHASE = 3.0, G_GAP = 0.35; // 한 장면 길이 · 장면 사이 쉼 (초)
   const G_KINDS = ['grow', 'pair', 'scrape', 'stack'];
+  const G_CARD = { grow: '가획', pair: '병서', scrape: '이체' };
   let lastInput = 0, touched = false;
   const guide = { a: 0, i: -1, t0: 0, sc: null, told: false };
   const ease = (t) => t * t * (3 - 2 * t);
@@ -1373,7 +1409,8 @@
       if (live) live.textContent = '글자를 들어 올렸다가 바닥에 세게 내려찍으면 획이 돋고, 같은 글자끼리 세게 부딪히면 맞붙고, ㅅ 을 바닥에 빠르게 긁으면 ㅿ 이 됩니다. 쌓아서 화면 위 끝에 닿게 해 보세요.';
     }
     const fade = guide.a * ease(clamp(tp / 0.2, 0, 1)) * (1 - clamp((tp - (G_PHASE - 0.4)) / 0.4, 0, 1));
-    // 예시를 보여 주는 동안 왼쪽 설명은 '하늘까지 쌓기' 그대로 (예시마다 카드가 바뀌면 어수선함)
+    // 왼쪽 설명: 지금 보여 주는 원리의 카드 (나무·연못처럼. 쌓기 장면은 카드를 바꾸지 않음)
+    if (fade > 0.3 && G_CARD[S.kind]) showCard(G_CARD[S.kind]);
     const ga = 0.32 * fade, la = 0.7 * fade;     // 옅은 글자 · 글씨 진하기
     const A = S.A, gap = Math.max(12, SIZE * 0.12);
     const lx = (x, half) => [x + half + gap, x - half - gap];
@@ -1717,7 +1754,7 @@
     Object.assign(goal, { done: false, doneT: -9, near: 0, dropT: Infinity });
     lastInput = now; touched = false; // 처음처럼: 글자가 떨어져 자리 잡으면 곧 안내
     Object.assign(guide, { a: 0, i: -1, t0: 0, sc: null, told: false, shown: null });
-    if (!shapes['ㅅ']) buildShapes();
+    if (CHARS.some((c) => !shapes[c])) buildShapes(true);
     if (!shapes['ㅅ']) return;
     // 원판(js/penta.js)에서 들어올 때: 원판의 ㅅ 이 그 자리 · 크기 · 기울기 그대로 쇠 글자가 되어 떨어지고, 이어서 위에서 ㅅ 하나 더
     if (from && from.h > 0) {
@@ -1734,7 +1771,7 @@
       bodies.push(b);
       focus = b;
       spawnAt = [now + 1.15];
-      showCard('손맛');
+      showCard(''); // 처음엔 설명 없이 (안내 동작이나 손으로 한 일에 따라 원리 카드가 뜸)
       if (live) live.textContent = '원판의 ㅅ 이 쇠가 되어 떨어지고, 위에서 ㅅ 이 하나 더 떨어집니다. 쇠 글자를 쌓아 올려 탑 꼭대기가 화면 위 끝에 닿게 해 보세요.';
       return;
     }
@@ -1745,7 +1782,7 @@
     b.a = (rand() - 0.5) * 0.5; b.w = (rand() - 0.5) * 1.5;
     bodies.push(a, b);
     focus = a;
-    showCard('손맛');
+    showCard(''); // 처음엔 설명 없이 (안내 동작이나 손으로 한 일에 따라 원리 카드가 뜸)
     if (live) live.textContent = '쇠 ㅅ 둘이 떨어집니다. 쇠 글자를 쌓아 올려 탑 꼭대기가 화면 위 끝에 닿게 해 보세요. 글자를 바꿀 때마다 새 ㅅ 이 떨어집니다.';
   }
 
@@ -1758,11 +1795,16 @@
   });
 
   resize();
-  buildShapes();
+  // 글자 모양(무거운 계산)은 처음 쇠 화면을 열 때 reset() 이 만듦 — 원판·소개 중에는 만들지 않음.
+  // 이미 만든 뒤에 글꼴이 늦게 오면 그때만 다시 만듦
+  const rebuild = () => { if (shapes['ㅅ']) buildShapes(); };
   if (document.fonts) {
-    document.fonts.load(`600 ${FONT}px Pretendard`, 'ㅅㅈㅊㅆㅉ').then(buildShapes, () => {});
-    document.fonts.load(`600 ${FONT}px "Noto Sans KR"`, 'ㅿ').then(buildShapes, () => {});
-    document.fonts.ready.then(() => { buildShapes(); layout(); });
+    document.fonts.load(`600 ${FONT}px Pretendard`, 'ㅅㅈㅊㅆㅉ').then(rebuild, () => {});
+    document.fonts.load(`600 ${FONT}px "Noto Sans KR"`, 'ㅿ').then(rebuild, () => {});
+    document.fonts.ready.then(() => {
+      rebuild(); layout();
+      if (window.requestIdleCallback) setTimeout(() => requestIdleCallback(prebuild, { timeout: 60000 }), 1500);
+    });
   }
   requestAnimationFrame(frame);
 

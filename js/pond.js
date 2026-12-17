@@ -196,7 +196,18 @@
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   // 글자색을 바탕색과 미리 섞은 불투명한 색: 반투명 선은 겹치는 곳마다 진해져 얼룩이 지므로 수련은 이 색으로 그림
   const tint = (a) => `rgb(${[0, 1, 2].map((i) => Math.round(lerp(paper[i], ink[i], a))).join(',')})`;
+  // 색은 밝게/어둡게가 바뀌는 동안(바탕 전환 0.6초 + 여유)만 매 프레임 다시 읽음. 평소엔 읽어 둔 값 그대로
+  // (getComputedStyle 를 매 프레임 부르면 스타일 계산을 자꾸 시켜 무거움)
+  let colorsRead = false, colorsUntil = 0;
+  // 밝게/어둡게가 바뀔 때, 화면(장면)이 바뀔 때, 처음 열린 뒤 잠깐은 다시 읽음 (색이 전환 중일 때 읽은 옅은 값에 멈추지 않게)
+  const recolor = () => { colorsUntil = performance.now() + 1200; };
+  new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(recolor).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+  colorsUntil = performance.now() + 3000;
+  window.addEventListener('load', recolor);
   function readColors() {
+    if (colorsRead && performance.now() > colorsUntil) return;
+    colorsRead = true;
     const cs = getComputedStyle(document.body);
     ink = rgb(cs.color);
     paper = rgb(cs.backgroundColor);
@@ -282,6 +293,10 @@
   /* ---------- 소리 (살짝) — 첫 누르기 때 켜짐 (브라우저는 손이 닿기 전엔 소리를 막음) ---------- */
   let actx = null, master = null, noiseBuf = null;
   function wakeAudio() {
+    // 첫 화면 소개를 넘기는 누름에서는 켜지 않음: 소리 엔진을 처음 켤 때 기기에 따라 잠깐 멈칫할 수 있어서
+    // 소개 → 원판으로 날아가는 동안은 피함 (원판에서 글자를 눌러 들어갈 때 켜짐)
+    // 원판을 돌리는 누름에서도 켜지 않음 (연못 화면 안에서만)
+    if (document.getElementById('intro') || !pondOn()) return;
     if (!actx) {
       const HA = window.hangulAudio; // 공용 소리 엔진 (js/audio.js) — 없으면 소리만 안 남
       actx = HA ? HA.ctx() : null;
@@ -1513,6 +1528,12 @@
   }
 
   window.hangulPond = {
+    // 원판의 ㅇ ↔ 연못 한가운데 (js/penta.js 가 그 사이를 날려 보냄): 잉크 가운데 (x, y), 잉크 높이 h.
+    // 내려앉으면 물에 잠기듯 작아지며 사라지고(sink), 그 자리에서 첫 파문
+    glyph() {
+      const h = home();
+      return { x: h.x, y: h.y, h: h.s, a: 0, sink: true };
+    },
     // 연못이 열림 → 가운데에 보이지 않는 ㅇ 하나가 떨어져 첫 파문. 처음엔 핀 꽃이 없음
     // (꽃이 피는 모습은 조작 안내가 옅게 보여 줌)
     land() {

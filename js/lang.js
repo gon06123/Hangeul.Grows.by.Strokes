@@ -21,39 +21,28 @@
     ['.rule[data-rule="가획"] .rule-name', 'Adding strokes'],
     ['.rule[data-rule="병서"] .rule-name', 'Doubling'],
     ['.rule[data-rule="이체"] .rule-name', 'Variant form'],
-    ['.rule[data-rule="손맛"] .rule-name', 'Stack to the sky'],
     ['.side-info[data-scene="earth"] .el-name', '<span class="el-hanja">土</span>Earth'],
     ['.side-info[data-scene="earth"] .el-sense', 'Gathering · Embracing'],
-    ['.side-info[data-scene="earth"] .el-sound', 'Lip sound ㅁ → ㅂ → ㅍ · ㅃ'],
-    ['.rule[data-rule="쌓기"] .rule-name', 'Piling soil'],
-    ['.rule[data-rule="무너짐"] .rule-name', 'Collapse · Sharing'],
-    ['.rule[data-rule="무너짐"] .rule-eg', 'ㅃ + a stroke → ㅁ · one to each of four neighbours'],
-    ['.rule[data-rule="모임"] .rule-name', 'Gathering · Embracing'],
+    ['.side-info[data-scene="earth"] .el-sound', 'Lip sound ㅁ → ㅂ → ㅍ'],
     ['.side-info[data-scene="fire"] .el-name', '<span class="el-hanja">火</span>Fire'],
     ['.side-info[data-scene="fire"] .el-sense', 'Spreading · Blazing'],
     ['.side-info[data-scene="fire"] .el-sound', 'Tongue sound ㄴ → ㄷ → ㅌ · variant ㄹ'],
-    ['.rule[data-rule="비비기"] .rule-name', 'Rubbing'],
-    ['.rule[data-rule="입김"] .rule-name', 'Blowing'],
-    // 차례: 나무(4) → 연못(2) → 쇠(4) → 흙(5) → 불(3) (index.html 의 차례)
+    // 차례: 나무(4) → 연못(2) → 쇠(3) → 흙(2) → 불(3) (index.html 의 차례)
     ['.rule-desc', [
-      'Add a stroke to a basic letter, and its sound grows stronger.',
+      'Add a stroke to ㄱ, modeled on the tongue root blocking the throat, and it becomes ㅋ — a stronger sound.',
       'Write the same letter side by side to mark a tense sound.',
-      'A letter made in a different shape instead of following the order of added strokes. There are three: ㆁ, ㄹ and ㅿ.',
+      'A letter made by changing the shape instead of adding a stroke. There are three: ㆁ, ㄹ and ㅿ.',
       'ㆁ (old ieung) is made by closing the throat with the root of the tongue and sending the sound through the nose — a molar sound, like ㄱ. That is why it belongs with ㄱ. But because it sounds like ㅇ, it borrows the shape of ㅇ, modeled on the throat.',
-      'Add a stroke to a basic letter, and its sound grows stronger.',
+      'Add strokes to ㅇ, modeled on the throat, and it becomes ㆆ, then ㅎ — a stronger sound.',
       'Write the same letter side by side to mark a tense sound.',
-      'Stack the metal letters until the top of the tower touches the top of the screen. Lift one high and slam it down, crash two of the same letter together, or scrape one along the floor for a long time to change the metal — and each time, a new ㅅ falls.',
-      'Each time you lift a letter high and slam it onto the floor, a stroke grows. More strokes make it heavier, and its sound stronger.',
-      'Write the same letter side by side to mark a tense sound. Crash two of the same letter together hard and they join; different letters bounce apart.',
-      'A letter made by changing the shape instead of adding a stroke. Like a ㅅ heated until it softens, ㅿ (ban-siot) is a softer sound than ㅅ.',
-      'Tap or rub the cells to add strokes one by one. Hold to keep pouring.',
-      'Add a stroke to a basic letter, and its sound grows stronger. The more strokes, the heavier the soil.',
-      'Write the same letter side by side to mark a tense sound. ㅃ is the heaviest letter the soil can bear.',
-      'Overflowing soil returns to ㅁ and gives its four strokes to the cells above, below and beside it. If a neighbour was ㅃ, it collapses too, and the slide spreads.',
-      'Soil holds what it receives and shares it with its neighbours when it overflows. Collapsed ground settles and takes in new soil again.',
-      'ㄴ is shaped like a stick (ㅣ) standing on a board (ㅡ). Rub quickly left and right to heat the corner. Keep it smoking and an ember will form.',
-      'Tap and release to blow once. Blow in time with the ember\'s breathing and it comes alive; blow too fast and it scatters.',
-      'Add a stroke to a basic letter, and its sound grows stronger. As the ember comes alive, the fire grows stronger too.',
+      'Add strokes to ㅅ, modeled on the teeth, and it becomes ㅈ, then ㅊ — a stronger sound.',
+      'Write the same letter side by side to mark a tense sound.',
+      'A letter made by changing the shape instead of adding a stroke. ㅿ (ban-siot) is a softer sound than ㅅ.',
+      'Add strokes to ㅁ, modeled on the mouth, and it becomes ㅂ, then ㅍ — a stronger sound.',
+      'Write the same letter side by side to mark a tense sound.',
+      'Add strokes to ㄴ, modeled on the tongue touching the upper gum, and it becomes ㄷ, then ㅌ — a stronger sound.',
+      'Write the same letter side by side to mark a tense sound.',
+      'A letter made by changing the shape instead of adding a stroke. ㄹ is a half-tongue sound made by rolling the tip of the tongue, and it belongs with ㄴ among the tongue sounds.',
     ]],
     ['.rule-note', [
       'After the 16th century ㆁ merged into ㅇ; today it lives on only as the sound of ㅇ at the end of a syllable.',
@@ -109,15 +98,10 @@
       '<b>Consonants · Five Elements</b> The places where sounds are made were divided into five and paired with the elements. The throat (ㅇ) is deep and moist: water. The molars (ㄱ) are uneven and long: wood. The tongue (ㄴ) moves nimbly: fire. The teeth (ㅅ) are hard: metal. The lips (ㅁ) are square and close together: earth.',
       '<b>Vowels · Yin-Yang</b> The vowels are modeled on heaven (·), earth (ㅡ) and humankind (ㅣ). Heaven is yang, earth is yin, and humankind joins the two. ㅗ and ㅏ, with the dot above or outside, are yang; ㅜ and ㅓ, with the dot below or inside, are yin.',
     ]],
-    ['.about-copy', '© 2026 The Philosophy of Hangeul. All rights reserved.'],
 
     // 처음 화면 소개 (천·지·인 이름은 js/penta.js 가 먼저 만들어 둠)
-    ['.intro-title', 'The Philosophy of Hangeul'],
-    ['.intro-desc', [
-      'Consonants are shaped after the organs that make each sound; vowels, after heaven, earth and humankind.',
-      'Draw the strokes yourself and feel the yin-yang and five-element principles beneath them.',
-    ]],
-    ['.intro-hint', 'Tap the screen to begin'],
+    ['.intro-title', 'Feel the yin-yang and five elements within Hangeul'], // 캔버스가 이 글을 읽어 점 아래에 씀
+    ['.intro-hint', 'Click anywhere to start'], // 문구 아래 작게
   ];
   const TITLE = { ko: document.title, en: 'Consonants · The Philosophy of Hangeul' };
 

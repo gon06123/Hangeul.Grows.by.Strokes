@@ -36,14 +36,14 @@
   <canvas id="metal" role="img"
           aria-label="바닥 위의 무거운 쇠 ㅅ 둘. 쇠 글자를 쌓아 올려 탑 꼭대기가 화면 위 끝에 닿으면 글자가 맞닿은 곳마다 불똥이 튀며 탑이 달아올라 한 덩어리 쇠로 굳고, 그 뒤로는 잡으면 탑이 통째로 움직입니다. 탑이 높아질수록 화면 위 끝에 가는 선이 진해집니다. 잡아 들어 올리면 잡은 자리에 매달려 흔들리고, 놓으면 떨어져 쿵 하고 박히며 불똥이 튑니다. 바닥에 닿은 채 끌면 다리 끝이 긁히며 불똥이 꼬리를 그립니다. 높이 들었다가 바닥에 세게 내려찍으면 획이 돋아 ㅈ, ㅊ 이 되고(그냥 놓아 떨어뜨리면 안 돋음), 같은 글자끼리 세게 부딪히면 맞붙어 ㅆ, ㅉ 이 되며, ㅅ 을 바닥에 오래 긁어 달구면 물러져 ㅿ 이 됩니다. 글자가 바뀔 때마다 새 ㅅ 이 하나씩 떨어지고, 놓인 글자는 사라지지 않습니다. 위·아래 화살표로 글자를 고르고, Space 로 들어 던지고 공중에서 한 번 더 누르면 내려찍으며, 왼쪽·오른쪽 화살표로 밀 수 있습니다."></canvas>
 
-  <!-- ㅁ 흙더미: 왼쪽 설명 오른쪽을 ㅁ 이 흙처럼 가득 채움. 획을 얹으면 ㅁ → ㅂ → ㅍ(가획) → ㅃ(병서), ㅃ 가 한 번 더 받으면 무너져
-       ㅁ 으로 돌아가고 획 넷을 이웃에게 나눔 → 사태가 번짐. (끝장면 — 한 사태가 네 가장자리에 닿으면 땅 전체가 흔들림 — 은 지금 꺼 둠, js/soil.js 의 QUAKE_ON) -->
+  <!-- ㅁ 흙더미: 왼쪽 설명 오른쪽을 ㅁ 이 흙처럼 가득 채움. 획을 얹으면 ㅁ → ㅂ → ㅍ(가획) → ㅃ(병서). 손으로 그으면 골이 파이고
+       밑에 깔린 ㅂ · ㅍ · ㅃ 가 차례로 올라옴 (js/soil.js) -->
   <canvas id="earth" role="img"
-          aria-label="ㅁ 글자가 흙처럼 빽빽이 깔린 땅. 칸을 누르거나 문지르면 지나간 칸에 획이 하나씩 더해져 ㅁ, ㅂ, ㅍ, ㅃ 로 무거워지고, 꾹 누르고 있으면 계속 부어집니다. ㅃ 가 한 번 더 받으면 무너져 ㅁ 으로 돌아가고, 획 넷을 위아래 양옆 칸에 하나씩 나눠 줍니다. 받은 칸도 넘치면 또 무너져 사태가 번집니다. 방향키로 칸을 옮기고 Space 나 Enter 로 획을 얹습니다. R 을 누르면 새 땅으로 바꿉니다."></canvas>
+          aria-label="ㅁ 글자가 흙처럼 빽빽이 깔린 땅. 칸을 누르거나 문지르면 지나간 칸에 획이 하나씩 더해져 ㅁ, ㅂ, ㅍ, ㅃ 로 무거워지고, 꾹 누르고 있으면 계속 부어집니다. ㅃ 가 되면 그 자리를 비우고 바닥으로 떨어져 쌓이고, 빈 자리를 누르면 새 ㅁ 이 생깁니다. 방향키로 칸을 옮기고 Space 나 Enter 로 획을 얹습니다. R 을 누르면 새 땅으로 바꿉니다."></canvas>
 
-  <!-- ㄴ 불 지피기: 막대(ㅣ)를 판(ㅡ)에 대고 비비는 큰 ㄴ. 꺾인 곳을 달궈 불씨를 받고, 입김으로 살려 불을 피움 (js/fire.js) -->
+  <!-- ㄴ 불 지피기: 막대(ㅣ)를 판(ㅡ)에 대고 비비는 큰 ㄴ. 꺾인 곳을 달궈 불을 피움 (js/fire.js) -->
   <canvas id="fire" role="img"
-          aria-label="세로 막대가 가로 판에 서 있는 큰 ㄴ 이 있습니다. 좌우로 빠르게 문질러 막대를 비비면 ㄴ 의 꺾인 곳이 달아올라 연기가 나고, 뜨거운 채로 몇 초 버티면 불씨가 맺힙니다. 불씨가 맺히면 화면을 눌렀다 떼며 입김을 붑니다. 불씨가 숨 쉬는 박자에 맞춰 불면 살아나고, 너무 빨리 연달아 불면 흩어져 꺼집니다. 불씨가 살아나면 불꽃이 피어나 커집니다. 키보드: 왼쪽·오른쪽 방향키를 번갈아 누르면 비비기, 스페이스는 입김, R 은 처음부터."></canvas>
+          aria-label="세로 막대가 가로 판에 서 있는 큰 ㄴ 이 있습니다. 좌우로 빠르게 문질러 막대를 비비면 ㄴ 의 꺾인 곳이 달아올라 연기가 나고, 계속 비비면 불이 붙어 불꽃이 피어나 커집니다. 불이 붙으면 큰 ㄴ 은 불 속으로 빨려 들어가 타 사라집니다. 불이 붙은 뒤에도 좌우로 비비면 불길이 커지고 촘촘해집니다. 땔감은 불빛이 닿지 않는 어둠 곳곳에 숨어 있어, 마우스를 따라다니는 불로 어둠을 비추며 찾아가야 합니다. 곧은 땔감(가로 획)에 불을 댈 때마다 획이 더해져 불꽃 속 글자가 ㄷ, ㅌ 으로 바뀌고 불길이 세집니다. 구불구불 굽은 가지를 넣으면 획은 그대로인데 불꽃이 한동안 굽이치며 ㄹ 로 바뀌었다가, 다 타면 불이 처음의 ㄴ 불로 돌아가고 땔감이 다시 하나씩 나타납니다. 키보드: 왼쪽·오른쪽 방향키를 번갈아 누르면 비비기, 스페이스는 불길 키우기, 위쪽 방향키는 곧은 땔감 넣기, 아래쪽 방향키는 굽은 가지 넣기, R 은 처음부터."></canvas>
 
   <!-- 나무 화면 왼쪽 가운데: ㄱ 의 오행(위) + 가획·병서 설명(아래) 한 덩이 -->
   <div class="side-info" data-scene="tree">
@@ -58,17 +58,17 @@
     <div class="rule" data-rule="가획">
       <p class="rule-name">가획</p>
       <p class="rule-eg">ㄱ → ㅋ</p>
-      <p class="rule-desc">기본자에 획을 하나 더하면, 소리가 더 세집니다.</p>
+      <p class="rule-desc">혀뿌리가 목구멍을 막는 모양을 본뜬 ㄱ 에 획을 더하면 ㅋ 이 되고 소리가 더 세집니다.</p>
     </div>
     <div class="rule" data-rule="병서">
       <p class="rule-name">병서</p>
       <p class="rule-eg">ㄱ → ㄲ</p>
-      <p class="rule-desc">같은 글자를 나란히 써서, 된소리를 나타냅니다.</p>
+      <p class="rule-desc">같은 글자를 나란히 써서 된소리를 나타냅니다.</p>
     </div>
     <div class="rule" data-rule="이체">
       <p class="rule-name">이체</p>
       <p class="rule-eg">ㅇ → ㆁ</p>
-      <p class="rule-desc">획을 더하는 차례를 따르지 않고, 모양을 달리해 만든 글자입니다. ㆁ·ㄹ·ㅿ 세 글자가 있습니다.</p>
+      <p class="rule-desc">획을 더하지 않고 모양을 달리해 만든 글자입니다. ㆁ·ㄹ·ㅿ 세 글자가 있습니다.</p>
       <p class="rule-desc rule-split">ㆁ(옛이응)은 혀뿌리가 목구멍을 막고 코로 내는 소리로, ㄱ 과 같은 어금닛소리입니다. 그래서 ㄱ 과 한 무리에 듭니다. 다만 소리가 ㅇ 과 비슷해 형태는 목구멍을 본뜬 ㅇ 을 빌렸습니다.</p>
       <p class="rule-note">ㆁ 은 16세기 뒤로 ㅇ 에 합쳐졌습니다.</p>
     </div>
@@ -87,19 +87,19 @@
     <div class="rule" data-rule="가획">
       <p class="rule-name">가획</p>
       <p class="rule-eg">ㅇ → ㆆ → ㅎ</p>
-      <p class="rule-desc">기본자에 획을 하나 더하면, 소리가 더 세집니다.</p>
+      <p class="rule-desc">목구멍 모양을 본뜬 ㅇ 에 획을 더하면 ㆆ, ㅎ 이 되고 소리가 더 세집니다.</p>
       <p class="rule-note">ㆆ(여린히읗)은 훈민정음 초성 17자의 하나였지만, 15세기 뒤로 사라져 지금은 쓰지 않습니다.</p>
     </div>
     <div class="rule" data-rule="병서">
       <p class="rule-name">병서</p>
       <p class="rule-eg">ㅎ → ㆅ</p>
-      <p class="rule-desc">같은 글자를 나란히 써서, 된소리를 나타냅니다.</p>
+      <p class="rule-desc">같은 글자를 나란히 써서 된소리를 나타냅니다.</p>
       <p class="rule-note">ㆅ 은 훈민정음에서 洪(홍)의 첫소리로 쓰였지만, 15세기 뒤로 사라져 지금은 쓰지 않습니다.</p>
     </div>
   </aside>
   </div>
 
-  <!-- 쇠 화면 왼쪽 가운데: ㅅ 의 오행 + 쌓기·가획·병서·이체 설명 (나무·연못과 같은 자리·모양).
+  <!-- 쇠 화면 왼쪽 가운데: ㅅ 의 오행 + 가획·병서·이체 설명 (나무·연못과 같은 자리·모양).
        연못 뒤에 둠 — js/lang.js 가 .rule-desc 등을 차례대로 바꾸므로 앞 화면들의 차례가 밀리지 않게 -->
   <div class="side-info" data-scene="metal">
   <div class="tree-element" aria-label="ㅅ 의 오행">
@@ -109,66 +109,49 @@
   </div>
 
   <aside class="rules" id="metal-rules" aria-label="ㅅ 에서 글자를 만드는 원리">
-    <div class="rule is-active" data-rule="손맛">
-      <p class="rule-name">하늘까지 쌓기</p>
-      <p class="rule-desc">쇠 글자를 쌓아 올려 탑 꼭대기가 화면 위 끝에 닿게 해 보세요. 높이 들어 내려찍거나, 같은 글자끼리 세게 부딪히거나, 바닥에 오래 긁어보세요. 그때마다 새 ㅅ 이 하나 떨어집니다.</p>
-    </div>
     <div class="rule" data-rule="가획">
       <p class="rule-name">가획</p>
       <p class="rule-eg">ㅅ → ㅈ → ㅊ</p>
-      <p class="rule-desc">높이 들었다가 바닥에 내려찍을 때마다 획이 하나씩 돋습니다. 획이 늘수록 더 무겁고, 소리도 더 셉니다.</p>
+      <p class="rule-desc">이 모양을 본뜬 ㅅ 에 획을 더하면 ㅈ, ㅊ 이 되고 소리가 더 세집니다.</p>
     </div>
     <div class="rule" data-rule="병서">
       <p class="rule-name">병서</p>
       <p class="rule-eg">ㅅ → ㅆ · ㅈ → ㅉ</p>
-      <p class="rule-desc">같은 글자를 나란히 써서 된소리를 나타냅니다. 같은 글자끼리 세게 부딪히면 맞붙고, 다른 글자끼리는 튕겨 나갑니다.</p>
+      <p class="rule-desc">같은 글자를 나란히 써서 된소리를 나타냅니다.</p>
     </div>
     <div class="rule" data-rule="이체">
       <p class="rule-name">이체</p>
       <p class="rule-eg">ㅅ → ㅿ</p>
-      <p class="rule-desc">획을 더하지 않고 모양을 달리해 만든 글자입니다. 달아올라 물러진 ㅅ 처럼, ㅿ(반시옷)은 ㅅ 보다 여린 소리입니다.</p>
+      <p class="rule-desc">획을 더하지 않고 모양을 달리해 만든 글자입니다. ㅿ(반시옷)은 ㅅ 보다 여린 소리입니다.</p>
       <p class="rule-note">ㅿ(반시옷)은 16세기 뒤로 쓰이지 않게 되었습니다.</p>
     </div>
   </aside>
   </div>
 
-  <!-- 흙 화면 왼쪽 가운데: ㅁ 의 오행 + 쌓기·가획·병서·무너짐·모임 설명 (나무·연못·쇠와 같은 자리·모양). 카드는 js/soil.js 가 바꿈.
+  <!-- 흙 화면 왼쪽 가운데: ㅁ 의 오행 + 가획·병서 설명 (나무·연못·쇠와 같은 자리·모양). 카드는 js/soil.js 가 바꿈.
        쇠 뒤에 둠 — js/lang.js 가 .rule-desc 등을 차례대로 바꾸므로 앞 화면들의 차례가 밀리지 않게 -->
   <div class="side-info" data-scene="earth">
   <div class="tree-element" aria-label="ㅁ 의 오행">
     <p class="el-name"><span class="el-hanja">土</span>흙 토</p>
     <p class="el-sense">모임 · 포용</p>
-    <p class="el-sound">입술소리 ㅁ → ㅂ → ㅍ · ㅃ</p>
+    <p class="el-sound">입술소리 ㅁ → ㅂ → ㅍ</p>
   </div>
 
   <aside class="rules" id="earth-rules" aria-label="ㅁ 에서 글자를 만드는 원리">
-    <div class="rule is-active" data-rule="쌓기">
-      <p class="rule-name">흙 쌓기</p>
-      <p class="rule-desc">칸을 누르거나 문지르면 획이 하나씩 얹힙니다. 꾹 누르고 있으면 계속 부어집니다.</p>
-    </div>
     <div class="rule" data-rule="가획">
       <p class="rule-name">가획</p>
       <p class="rule-eg">ㅁ → ㅂ → ㅍ</p>
-      <p class="rule-desc">기본자에 획을 하나 더하면, 소리가 더 세집니다. 획이 얹힐수록 흙이 무거워집니다.</p>
+      <p class="rule-desc">입 모양을 본뜬 ㅁ 에 획을 더하면 ㅂ, ㅍ 이 되고 소리가 더 세집니다.</p>
     </div>
     <div class="rule" data-rule="병서">
       <p class="rule-name">병서</p>
       <p class="rule-eg">ㅂ → ㅃ</p>
-      <p class="rule-desc">같은 글자를 나란히 써서, 된소리를 나타냅니다. ㅃ 는 흙이 견디는 가장 무거운 글자입니다.</p>
-    </div>
-    <div class="rule" data-rule="무너짐">
-      <p class="rule-name">무너짐 · 나눔</p>
-      <p class="rule-eg">ㅃ + 획 → ㅁ · 이웃 넷에 하나씩</p>
-      <p class="rule-desc">넘친 흙은 ㅁ 으로 돌아가며 획 넷을 위아래 양옆에 나눠 줍니다. 받은 칸이 ㅃ 였다면 그 칸도 무너져 사태가 번집니다.</p>
-    </div>
-    <div class="rule" data-rule="모임">
-      <p class="rule-name">모임 · 포용</p>
-      <p class="rule-desc">흙은 받은 것을 품었다가 넘치면 이웃에게 나눕니다. 무너진 땅은 가라앉아 다시 새 흙을 받습니다.</p>
+      <p class="rule-desc">같은 글자를 나란히 써서 된소리를 나타냅니다.</p>
     </div>
   </aside>
   </div>
 
-  <!-- 불 화면 왼쪽 가운데: ㄴ 의 오행 + 비비기·입김·가획 설명 (다른 화면과 같은 자리·모양). 카드는 js/fire.js 가 단계에 맞춰 바꿈.
+  <!-- 불 화면 왼쪽 가운데: ㄴ 의 오행 + 가획·병서·이체 설명 (다른 화면과 같은 자리·모양). 카드는 js/fire.js 가 바꿈.
        흙 뒤에 둠 — js/lang.js 가 .rule-desc 등을 차례대로 바꾸므로 앞 화면들의 차례가 밀리지 않게 -->
   <div class="side-info" data-scene="fire">
   <div class="tree-element" aria-label="ㄴ 의 오행">
@@ -177,19 +160,21 @@
     <p class="el-sound">혓소리 ㄴ → ㄷ → ㅌ · ㄹ</p>
   </div>
 
-  <aside class="rules" id="fire-rules" aria-label="ㄴ 으로 불을 피우는 차례">
-    <div class="rule is-active" data-rule="비비기">
-      <p class="rule-name">비비기</p>
-      <p class="rule-desc">ㄴ 은 막대(ㅣ)를 판(ㅡ)에 세운 모양입니다. 좌우로 빠르게 문질러 꺾인 곳을 달구세요. 연기가 나는 채로 버티면 불씨가 맺힙니다.</p>
-    </div>
-    <div class="rule" data-rule="입김">
-      <p class="rule-name">입김</p>
-      <p class="rule-desc">눌렀다 떼면 한 번 붑니다. 불씨가 숨 쉬는 박자에 맞춰 불면 살아나고, 너무 빨리 불면 흩어집니다.</p>
-    </div>
+  <aside class="rules" id="fire-rules" aria-label="ㄴ 에서 글자를 만드는 원리">
     <div class="rule" data-rule="가획">
       <p class="rule-name">가획</p>
       <p class="rule-eg">ㄴ → ㄷ → ㅌ</p>
-      <p class="rule-desc">기본자에 획을 하나 더하면, 소리가 더 세집니다. 불씨가 살아나면 불길도 점점 세집니다.</p>
+      <p class="rule-desc">혀가 윗잇몸에 닿는 모양을 본뜬 ㄴ 에 획을 더하면 ㄷ, ㅌ 이 되고 소리가 더 세집니다.</p>
+    </div>
+    <div class="rule" data-rule="병서">
+      <p class="rule-name">병서</p>
+      <p class="rule-eg">ㄷ → ㄸ</p>
+      <p class="rule-desc">같은 글자를 나란히 써서 된소리를 나타냅니다.</p>
+    </div>
+    <div class="rule" data-rule="이체">
+      <p class="rule-name">이체</p>
+      <p class="rule-eg">ㄴ → ㄹ</p>
+      <p class="rule-desc">획을 더하지 않고 모양을 달리해 만든 글자입니다. ㄹ 은 혀끝을 굴려 내는 반혓소리로, ㄴ 과 같은 혓소리 무리에 듭니다.</p>
     </div>
   </aside>
   </div>
@@ -274,7 +259,7 @@
   <dialog class="about" id="about" aria-labelledby="about-title">
     <!-- 왼쪽 그림: 자음 = 오행(바깥 원, 상생 순서), 모음 = 음양(가운데) -->
     <figure class="about-fig">
-      <svg viewBox="-140 -138 280 260" role="img" aria-label="음양오행과 한글: 바깥 원에 다섯 기본 자음 ㄱ 木 어금니, ㄴ 火 혀, ㅁ 土 입술, ㅅ 金 이, ㅇ 水 목구멍이 상생 차례로 놓이고, 가운데에 모음의 바탕 · ㅡ ㅣ 와 점이 위·바깥인 양 ㅗ ㅏ, 아래·안인 음 ㅜ ㅓ.">
+      <svg viewBox="-156 -140 312 276" role="img" aria-label="음양오행과 한글: 바깥 원에 다섯 기본 자음 ㄱ 木 어금니, ㄴ 火 혀, ㅁ 土 입술, ㅅ 金 이, ㅇ 水 목구멍이 상생 차례로 놓이고, 그 바깥으로 획을 더한 ㅋ, ㄷ ㅌ, ㅂ ㅍ, ㅈ ㅊ, ㆆ ㅎ 와 모양을 달리한 ㆁ ㄹ ㅿ 이 뻗어 나가며, 가운데에 모음의 바탕 · ㅡ ㅣ 와 점이 위·바깥인 양 ㅗ ㅏ, 아래·안인 음 ㅜ ㅓ.">
         <!-- 바깥 원: 원판과 같은 둥근 길. 화살표는 상생 순서 (木 → 火 → 土 → 金 → 水 → 木) -->
         <circle class="fig-ring" r="92" pathLength="1"/>
         <g class="fig-arrows">
@@ -284,26 +269,36 @@
           <path d="M-3 -3.5 L2 0 L-3 3.5" transform="translate(-87.5 28.4) rotate(252)"/>
           <path d="M-3 -3.5 L2 0 L-3 3.5" transform="translate(-54.1 -74.4) rotate(324)"/>
         </g>
-        <!-- 다섯 기본 자음: 글자 + 오행 + 소리 나는 자리 -->
+        <!-- 다섯 기본 자음: 글자 + 오행 + 소리 나는 자리.
+             인트로처럼 원 중심에서 바깥으로 가획자(반지름 124 · 150)가 뻗고, 이체자는 시계 방향으로 살짝 옆(반지름 116, +0.36 rad)에 옅게.
+             오행·소리 자리 이름은 반시계 방향 옆(반지름 118)에. 좌표는 모두 기본자 자리 기준 -->
         <g class="fig-node" style="--n: 0" transform="translate(0 -92)">
           <g class="fig-pop"><circle r="18"/><text class="fig-letter">ㄱ</text></g>
-          <text class="fig-el" y="-40">木</text><text class="fig-organ" y="-28">어금니</text>
+          <text class="fig-der fig-d1" x="0" y="-32">ㅋ</text>
+          <text class="fig-der fig-odd" x="40.9" y="-16.6">ㆁ</text>
+          <text class="fig-el" x="-41.6" y="-24.4">木</text><text class="fig-organ" x="-41.6" y="-12.4">어금니</text>
         </g>
         <g class="fig-node" style="--n: 1" transform="translate(87.5 -28.4)">
           <g class="fig-pop"><circle r="18"/><text class="fig-letter">ㄴ</text></g>
-          <text class="fig-el fig-side-r" x="24" y="-6">火</text><text class="fig-organ fig-side-r" x="24" y="6">혀</text>
+          <text class="fig-der fig-d1" x="30.4" y="-9.9">ㄷ</text><text class="fig-der fig-d2" x="55.2" y="-18">ㅌ</text>
+          <text class="fig-der fig-odd" x="28.4" y="33.7">ㄹ</text>
+          <text class="fig-el" x="4.7" y="-51.3">火</text><text class="fig-organ" x="4.7" y="-39.3">혀</text>
         </g>
         <g class="fig-node" style="--n: 2" transform="translate(54.1 74.4)">
           <g class="fig-pop"><circle r="18"/><text class="fig-letter">ㅁ</text></g>
-          <text class="fig-el" y="29.5">土</text><text class="fig-organ" y="41.5">입술</text>
+          <text class="fig-der fig-d1" x="18.8" y="25.9">ㅂ</text><text class="fig-der fig-d2" x="34.1" y="47">ㅍ</text>
+          <text class="fig-el" x="44.4" y="-15.5">土</text><text class="fig-organ" x="44.4" y="-3.5">입술</text>
         </g>
         <g class="fig-node" style="--n: 3" transform="translate(-54.1 74.4)">
           <g class="fig-pop"><circle r="18"/><text class="fig-letter">ㅅ</text></g>
-          <text class="fig-el" y="29.5">金</text><text class="fig-organ" y="41.5">이</text>
+          <text class="fig-der fig-d1" x="-18.8" y="25.9">ㅈ</text><text class="fig-der fig-d2" x="-34.1" y="47">ㅊ</text>
+          <text class="fig-der fig-odd" x="-42.8" y="-10.6">ㅿ</text>
+          <text class="fig-el" x="22.8" y="33.4">金</text><text class="fig-organ" x="22.8" y="45.4">이</text>
         </g>
         <g class="fig-node" style="--n: 4" transform="translate(-87.5 -28.4)">
           <g class="fig-pop"><circle r="18"/><text class="fig-letter">ㅇ</text></g>
-          <text class="fig-el fig-side-l" x="-24" y="-6">水</text><text class="fig-organ fig-side-l" x="-24" y="6">목구멍</text>
+          <text class="fig-der fig-d1" x="-30.4" y="-9.9">ㆆ</text><text class="fig-der fig-d2" x="-55.2" y="-18">ㅎ</text>
+          <text class="fig-el" x="-30.4" y="27.8">水</text><text class="fig-organ" x="-30.4" y="39.8">목구멍</text>
         </g>
         <!-- 가운데: 음양. 위에 모음의 바탕 · ㅡ ㅣ (하늘·땅·사람),
              아래에 점(짧은 획)의 방향에 따른 음양: 위·바깥 ㅗ ㅏ = 양, 아래·안 ㅜ ㅓ = 음 -->
@@ -344,20 +339,20 @@
       <li><b>자음 · 오행</b> 소리 나는 자리를 다섯으로 나눠 오행에 짝지었습니다. 목구멍(ㅇ)은 깊고 젖어 물, 어금니(ㄱ)는 어긋나고 길어 나무, 혀(ㄴ)는 날래게 움직여 불, 이(ㅅ)는 단단해 쇠, 입술(ㅁ)은 모나고 다물어져 흙입니다.</li>
       <li><b>모음 · 음양</b> 모음은 하늘(·)·땅(ㅡ)·사람(ㅣ)을 본떴습니다. 하늘은 양, 땅은 음, 사람은 둘을 잇습니다. 점이 위·바깥에 붙은 ㅗ ㅏ 는 양, 아래·안쪽에 붙은 ㅜ ㅓ 는 음입니다.</li>
     </ul>
-    <p class="about-copy">© 2026 한글의 철학. All rights reserved.</p>
+    <!-- 맨 아래: 저작권 -->
+    <footer class="about-foot">
+      <p class="about-copy">© 2026 gon06123. All rights reserved.</p>
+    </footer>
     </div>
   </dialog>
 
-  <!-- 처음 들어오면: 프로젝트 소개. 천·지·인(· ㅡ ㅣ)과 다섯 기본 자음이 써지고,
-       누르면 자음들은 원판으로 내려가고 · 와 ㅣ 는 음양 버튼이 됨 (js/penta.js) -->
+  <!-- 처음 들어오면: 점 하나에서 열일곱 자로. 숨 쉬는 점과 문구 → 누르면 · ㅡ ㅣ → 기본자 다섯 → 가획 · 이체로 열일곱 자
+       → 상생 한 바퀴 → 원이 원판으로 내려앉고 · 와 ㅣ 는 음양 버튼이 됨 (js/penta.js 가 캔버스에 그림) -->
   <section class="intro" id="intro" aria-label="소개">
-    <svg class="intro-svg" aria-hidden="true"></svg>
-    <div class="intro-text">
-      <h1 class="intro-title" style="--d: 3000ms">한글의 철학</h1>
-      <p class="intro-desc" style="--d: 3350ms">자음은 소리 내는 기관의 모양을, 모음은 하늘·땅·사람을 본떠 만들었습니다.</p>
-      <p class="intro-desc" style="--d: 3600ms">그 밑바탕에 놓인 음양오행의 이치를 직접 느껴 보세요.</p>
-      <button class="intro-hint" type="button" style="--d: 4200ms">화면을 누르면 시작합니다</button>
-    </div>
+    <canvas class="intro-canvas" role="img"
+            aria-label="빈 화면 가운데에 점 하나가 숨 쉬고, 그 아래에 문구가 있습니다. 누르면 문구가 점 속으로 빨려 들어가고, 가운데에 모음의 바탕 · ㅡ ㅣ (하늘 땅 사람)가 서고, 그 둘레에서 다섯 획이 뻗어 나가 원 위에 기본자 ㄱ ㄴ ㅁ ㅅ ㅇ 가 나무 불 흙 쇠 물의 자리에 생겨납니다. 이어서 획이 더해진 ㅋ, ㄷ ㅌ, ㅂ ㅍ, ㅈ ㅊ, ㆆ ㅎ 와 모양을 달리한 ㆁ ㄹ ㅿ 이 생겨 열일곱 자가 되고, 굵은 획이 원을 따라 상생 차례로 한 바퀴 돌며 글자들을 기본자로 거둡니다. 원은 커지며 내려앉아 원판이 되고, · 와 ㅣ 는 오른쪽 위 음양 버튼이 됩니다. 누른 쪽에 있는 기운이 맨 먼저 생깁니다. Enter 나 Space 로도 시작합니다."></canvas>
+    <h1 class="intro-title sr-only">한글에 담긴 음양오행의 이치를 느껴보세요</h1>
+    <p class="intro-hint sr-only">화면을 클릭해 시작하세요</p>
   </section>
 
   <!-- 나무·연못 화면에서 원판으로 돌아가기: ← 화살표 (가는 선, 끝은 각지게 — 글자들처럼). 왼쪽 위 동그라미 버튼 -->
