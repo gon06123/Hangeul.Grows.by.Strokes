@@ -12,7 +12,8 @@
     // 제목: 획 긋기 — 글자 윤곽선이 붓으로 쓰듯 그어진 뒤 안쪽이 먹처럼 차오름.
     // 글자마다 SVG <text> 로 옮겨 그 윤곽선(stroke)에 선 긋기 애니메이션을 줌 (css/consonant.css 의 .title-ch)
     const title = about.querySelector('.about-title');
-    const STEP_MS = 110; // 글자 사이 시차
+    const STEP_MS = 110; // 글자 사이 시차 (짧은 제목)
+    const TITLE_SPAN_MS = 1000; // 첫 글자부터 마지막 글자가 그어지기 시작할 때까지 많아야 이만큼
     let titleBuilt = false;
     // 창이 열린 뒤(보이는 상태에서) 부름: 한 줄 <text> 로 먼저 써서 브라우저가 놓은 글자 자리를 그대로 읽고,
     // 그 자리에 글자마다 따로 <text> 를 놓음 (자간·글꼴이 HTML 제목과 똑같음)
@@ -63,8 +64,11 @@
         t.textContent = ch;
         svg.append(t);
       });
+      // 글자 사이 시차: 짧은 제목은 STEP_MS, 긴 제목(영어)은 전체가 TITLE_SPAN_MS 안에 다 시작하게 줄임
+      const step = Math.min(STEP_MS, TITLE_SPAN_MS / Math.max(1, n - 1));
+      about.style.setProperty('--title-step', `${step}ms`);
       // 본문은 제목 글자가 거의 다 그어질 무렵부터
-      about.style.setProperty('--title-ms', `${n * STEP_MS + 500}ms`);
+      about.style.setProperty('--title-ms', `${n * step + 500}ms`);
     }
     // 말을 바꾸면 js/lang.js 가 제목을 새 글로 바꿔 둠 → 다음에 열 때 획 긋기 제목을 다시 만듦
     document.addEventListener('langchange', () => {
@@ -81,6 +85,7 @@
       about.classList.remove('is-closing');
       if (typeof about.showModal === 'function') about.showModal();
       else about.setAttribute('open', '');
+      about.focus({ preventScroll: true }); // 첫 링크(크레딧)에 초점 테두리가 생기지 않게 창 자체에 초점
       buildTitle(); // 보이는 상태에서 글자 자리를 재야 해서 연 직후 (처음 한 번만)
     });
     // 닫기: 화면 어디를 눌러도, 또는 Esc. 스르르 사라진 뒤 닫힘
@@ -94,7 +99,8 @@
         if (about.close) about.close(); else about.removeAttribute('open');
       }, 260);
     };
-    about.addEventListener('click', () => { if (!getSelection().toString()) close(); }); // 글을 긁어 고르는 중이면 닫지 않음
+    // 글을 긁어 고르는 중이거나 크레딧 링크를 누를 때는 닫지 않음
+    about.addEventListener('click', (e) => { if (!getSelection().toString() && !e.target.closest('a')) close(); });
     about.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
     about.addEventListener('close', () => openBtn.focus({ preventScroll: true }));
   }
@@ -107,9 +113,9 @@
     const u = encodeURIComponent(url);
     // 공유 글은 지금 말(한국어/영어)로. 말을 바꾸면 다시 씀
     const setLinks = () => {
-      const t = encodeURIComponent(tr('한글의 철학 — 획을 긋고 돌리며 만져 보는 한글의 원리',
-        'The Philosophy of Hangeul — touch the principles of Korean letters by drawing and turning strokes'));
-      const subject = encodeURIComponent(tr('한글의 철학', 'The Philosophy of Hangeul'));
+      const t = encodeURIComponent(tr('Hangeul.Grows.by.Strokes — 획을 긋고 돌리며 만져 보는 한글의 원리',
+        'Hangeul.Grows.by.Strokes — touch the principles of Korean letters by drawing and turning strokes'));
+      const subject = encodeURIComponent('Hangeul.Grows.by.Strokes');
       const LINKS = {
         x: `https://twitter.com/intent/tweet?text=${t}&url=${u}`,
         facebook: `https://www.facebook.com/sharer/sharer.php?u=${u}`,

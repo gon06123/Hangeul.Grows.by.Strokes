@@ -147,6 +147,14 @@
   const cells = [];
   const marks = []; // 칸마다 글자 + 글자 뒤 바탕
 
+  // 테두리 원 색: 가운데(맨 위 칸 근처)는 회색, 화면 양옆으로 갈수록 옅게 → 가운데에 눈이 감.
+  // 가로 범위(x1·x2)는 layout() 이 화면 폭에 맞춤
+  const defs = el('defs');
+  const edgeFade = el('linearGradient', { id: 'edge-fade', class: 'edge-fade', gradientUnits: 'userSpaceOnUse', x1: -R, y1: 0, x2: R, y2: 0 });
+  [[0, 'side'], [0.28, 'side'], [0.42, 'mid'], [0.58, 'mid'], [0.72, 'side'], [1, 'side']]
+    .forEach(([o, c]) => edgeFade.append(el('stop', { offset: o, class: c })));
+  defs.append(edgeFade);
+  svg.append(defs);
   // 테두리 원을 먼저 그려서, 선 위에 얹힌 글자가 선을 가리게 함
   art.append(el('circle', { class: 'edge', cx: 0, cy: 0, r: R }));
 
@@ -194,6 +202,10 @@
     svg.style.height = `${size}px`;
     svg.style.left = `${W / 2 - size / 2}px`;
     svg.style.top = `${cy - size / 2}px`;
+    // 테두리 색 그라디언트를 보이는 화면 폭(왼쪽 끝 ~ 오른쪽 끝)에 맞춤
+    const halfW = ((W / 2) * 200) / size;
+    edgeFade.setAttribute('x1', -halfW);
+    edgeFade.setAttribute('x2', halfW);
 
     // 글자 크기(px)는 원 크기와 따로, 화면 높이 기준 (울트라와이드에서도 너무 커지지 않게)
     const letterPx = Math.min(H * 0.2, W * 0.3);
@@ -745,13 +757,13 @@
        1.15s 오행: 둘레에서 획이 다섯 방향으로 뻗어 원 위에 닿고, 원이 그어지며 기본자 ㄱ ㄴ ㅁ ㅅ ㅇ 가 써짐 (각자 제 음)
        2.55s 가획: 기본자에서 글자가 바깥으로 빠져나오며 획이 돋음 ㄱ→ㅋ, ㄴ→ㄷ→ㅌ, ㅁ→ㅂ→ㅍ, ㅅ→ㅈ→ㅊ, ㅇ→ㆆ→ㅎ
        3.7s  이체: ㆁ ㄹ ㅿ 이 기본자 옆으로 미끄러져 나오며 모양이 바뀜 (가획자와 같은 움직임 · 진하기) → 모두 열일곱 자
-       5.0s  상생: 원 위로 굵은 획이 누른 쪽 글자부터 한 바퀴. 지나는 글자마다 울리고 뻗어 나간 글자들을 기본자로 거둬들임
+       5.0s  상생: 누른 쪽 글자부터 시계 방향으로 한 바퀴 차례로 울리며 뻗어 나간 글자들을 기본자로 거둬들임 (원 위에 굵은 획은 없음)
        6.7s  원판: 원이 커지며 진짜 원판 자리로 천천히(2.4s) 내려앉고, 다섯 자음은 원에 붙은 채 시계 방향으로 한 바퀴 돌아 원판 글자 자리에 꼭 맞게 섬.
              글자는 처음부터 원판과 같은 글꼴(Pretendard SemiBold)이라 바꿔치기해도 이음매가 없음.
              가운데의 · ㅡ ㅣ 는 셋 다 오른쪽 위 음양 버튼으로 날아감: ㅣ 는 기둥, ㅡ 는 일어서서 기둥에 겹침,
              · 는 짧은 획이 되어 ㅏ(어두운 화면이면 ㅓ).
              다 내려앉으면 원판 글자·테두리·버튼이 그 자리에 나타나고 캔버스는 스르르 걷힘
-     기본자는 늘 ㄱ 부터 시계 방향(ㄴ ㅁ ㅅ ㅇ)으로 생기고, 상생 한 바퀴도 ㄱ 에서 시작함.
+     기본자는 늘 ㄱ 부터 시계 방향(ㄴ ㅁ ㅅ ㅇ)으로 생기고, 상생도 ㄱ 에서 시작함.
      Enter·Space 는 가운데에 점(·)을 찍은 것으로 침.
      흐르는 중에 또 누르면(Enter·Space·Esc) 곧바로 원판으로 내려앉음 */
   const intro = document.getElementById('intro');
@@ -794,7 +806,7 @@
     // 때 (ms, 획을 긋고 손을 뗀 뒤)
     const T = {
       poke: 450, trioDur: 300, trioStep: 150, // poke: 그은 획이 제자리에 앉는 시간. 그 뒤 나머지 둘이 trioStep 간격으로
-      fadeDur: 250, // 긋기 시작하면 문구가 사라지는 시간
+      fadeDur: 450, // 긋기 시작하면 문구가 사라지는 시간 (왼쪽부터 지워지며 오른쪽으로)
       born: 1150, bornStep: 190, flyDur: 200, writeDur: 420,
       add1: 2550, addStep: 140, addDur: 520, add2Gap: 400, // 파생자: 기본자처럼 빠르게, 대신 튀지 않고 한 곡선으로 매끄럽게
       odd: 3700, oddStep: 140, oddDur: 520, // 이체자도 가획자와 같은 빠르기 · 간격
@@ -865,7 +877,8 @@
       const yy = document.querySelector('.yy-glyph svg');
       const yr = yy ? yy.getBoundingClientRect() : { left: W - 56, top: 32, width: 24, height: 24 };
       const u = yr.width / 24;
-      return { disc, edgeW, spots, yy: { x: yr.left + yr.width / 2, y: yr.top + yr.height / 2, u } };
+      const edgeC = toRGB(getComputedStyle(document.documentElement).getPropertyValue('--muted')); // 원판 테두리 가운데 색 (회색)
+      return { disc, edgeW, edgeC, spots, yy: { x: yr.left + yr.width / 2, y: yr.top + yr.height / 2, u } };
     }
 
     /* 그리기 도구 */
@@ -946,9 +959,11 @@
       ctx.lineJoin = 'miter';
       ctx.globalAlpha = 1;
     }
-    // 처음 화면의 문구: 가운데 아래. 긋기 시작하면 스르르 사라짐 (진하기만)
+    // 처음 화면의 문구: 가운데 아래.
+    // wipe(0 → 1): 나타날 때 About project 본문처럼 왼쪽부터 붓으로 긋듯 드러남 (살짝 왼쪽에서 밀려 들어오며 진해짐)
+    // fade(1 → 0): 긋기 시작하면 같은 방향으로 — 왼쪽부터 지워지며 오른쪽으로 빠져나감
     const fam = () => getComputedStyle(body).fontFamily;
-    function drawPhrase(g, fade = 1) {
+    function drawPhrase(g, fade = 1, wipe = 1) {
       const phrase = (titleEl && titleEl.textContent.trim()) || '';
       if (!phrase || fade <= 0.003) return;
       // 아주 크게: 1920×1080 에서 86px 쯤. 좁은 화면에서는 화면 폭의 90% 안에 들어오게 줄임
@@ -964,9 +979,26 @@
       }
       ctx.fillStyle = ink;
       const y0 = g.cy + Math.max(70, g.R1 * 0.62) + fs * 0.5;
-      ctx.globalAlpha = 0.8 * fade;
-      ctx.fillText(phrase, g.cx, y0);
+      wipeText(phrase, g.cx, y0, total, fs, 0.8, wipe, 1 - fade);
       // (긋기 안내는 문구 아래가 아니라 가운데 안내 동작 위에 씀 — drawGuide)
+    }
+    // 가운데 맞춘 글 한 줄을 붓으로 긋듯: wipe(0 → 1) 왼쪽부터 드러나고, out(0 → 1) 왼쪽부터 지워지며 오른쪽으로 빠져나감.
+    // 폰트·정렬·색은 부르는 쪽이 정해 둠. w = 글 폭, fs = 글자 크기, alpha = 다 나왔을 때 진하기
+    const ioEase = (v) => (v >= 1 ? 1 : v <= 0 ? 0 : v < 0.5 ? 4 * v ** 3 : 1 - (-2 * v + 2) ** 3 / 2); // 천천히-빠르게-천천히
+    function wipeText(text, x, y, w, fs, alpha, wipe, out) {
+      const e = ioEase(wipe), o = ioEase(out);
+      if (e <= o) return;
+      const dx = -6 * (1 - e) + 8 * o;
+      ctx.globalAlpha = alpha * (0.3 + 0.7 * e) * (1 - 0.6 * o);
+      if (e < 1 || o > 0) {
+        ctx.save();
+        ctx.beginPath();
+        const left = x - w / 2 - fs * 0.2, span0 = w + fs * 0.4;
+        ctx.rect(left + dx + span0 * o, y - fs * 2, span0 * (e - o), fs * 4);
+        ctx.clip();
+        ctx.fillText(text, x + dx, y);
+        ctx.restore();
+      } else ctx.fillText(text, x, y);
       ctx.globalAlpha = 1;
     }
     const hintEl = intro.querySelector('.intro-hint');
@@ -1130,7 +1162,7 @@
       const tp = ms % P;
       if (tp > G_PHASE) return;
       const f = fade * gSmooth(tp / 200) * (1 - gSmooth((tp - (G_PHASE - 400)) / 400));
-      const fa = 0.6 * f, la = 0.75 * f * gSmooth((tp - 250) / 300);
+      const fa = 0.6 * f;
       const half = g.R1 * 0.4, tsw = g.R1 * TSW; // 시범 획은 실제 ㅡ ㅣ 보다 길게 (긋는 움직임이 잘 보이게)
       // 손끝: 0.3초에 누르고, 0.4~1.3초 동안 그음 (점은 누르기만)
       const k = c === '·' ? 0 : gSmooth((tp - 400) / 900);
@@ -1146,19 +1178,20 @@
         dot(x, y, tsw / 2, ia);
       }
       gFinger(g, x, y, tp - 300, fa);
-      guideText(g, la);
+      // 안내 글씨: 장면마다 왼쪽부터 드러났다가 끝날 때 오른쪽으로 빠져나감. 긋기 시작해도 같은 방향으로 사라짐
+      guideText(g, 0.75, span(tp, 250, 500), Math.max(span(tp, G_PHASE - 500, 500), 1 - fade));
     }
     // 작은 글씨: 가운데 위에 '화면에 획을 그어보세요' (.intro-hint 의 글 — 언어를 바꾸면 따라 바뀜)
-    function guideText(g, alpha) {
+    // wipe · out: 첫 문구처럼 왼쪽부터 드러나고, 왼쪽부터 지워지며 오른쪽으로 빠져나감 (wipeText)
+    function guideText(g, alpha, wipe = 1, out = 0) {
       const text = (hintEl && hintEl.textContent.trim()) || '';
       if (!text || alpha <= 0.003) return;
-      ctx.globalAlpha = alpha;
       ctx.fillStyle = ink;
-      ctx.font = `600 ${Math.round(Math.max(15, g.R1 * 0.17))}px ${fam()}`;
+      const fs = Math.round(Math.max(15, g.R1 * 0.17));
+      ctx.font = `600 ${fs}px ${fam()}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      ctx.fillText(text, g.cx, g.cy - g.R1 * 0.62);
-      ctx.globalAlpha = 1;
+      wipeText(text, g.cx, g.cy - g.R1 * 0.62, ctx.measureText(text).width, fs, alpha, wipe, out);
     }
 
     // 긋는 중인 먹선 (둥근 끝)
@@ -1191,7 +1224,7 @@
       const fade = fadeAt(now);
       if (!reduce && s > 1.4) drawGuide(g, (s - 1.4) * 1000, fade); // 안내 문구가 나올 즈음부터
       if (reduce) guideText(g, 0.6 * fade); // 움직임 줄이기: 안내 동작 없이 글씨만
-      drawPhrase(g, (reduce ? 1 : span(s, 0.2, 0.7)) * fade);
+      drawPhrase(g, fade, reduce ? 1 : span(s, 0.2, 0.7));
       if (state === 'draw') drawLive(g);
     }
 
@@ -1208,29 +1241,15 @@
       const pr = span(t, T.born + T.flyDur, T.bornStep * 5);
       if (pr > 0) {
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = ink;
+        // 원판으로 내려앉으며 테두리 색(회색)으로 바뀜
+        const a = toRGB(ink), b = land && land.edgeC;
+        ctx.strokeStyle = a && b ? `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], w))).join(',')})` : ink;
         ctx.lineWidth = ringW;
         ctx.lineCap = 'butt';
         ctx.beginPath();
         if (pr >= 1) ctx.arc(C[0], C[1], Rr, 0, TAU);
         else ctx.arc(C[0], C[1], Rr, ang(k0), ang(k0) + TAU * pr);
         ctx.stroke();
-      }
-
-      // 2. 상생 한 바퀴: 원 위로 굵은 획이 꼬리를 끌며 누른 쪽 글자부터 시계 방향으로
-      const lu = span(t, T.lap, T.lapDur);
-      if (lu > 0 && lu < 1) {
-        const ea = ang(k0) + TAU * lu;
-        ctx.strokeStyle = ink;
-        ctx.lineCap = 'butt';
-        for (let i = 0; i < 14; i++) {
-          ctx.globalAlpha = 0.9 * (1 - i / 14);
-          ctx.lineWidth = ringW * (3.2 - (1.8 * i) / 14);
-          ctx.beginPath();
-          ctx.arc(C[0], C[1], Rr, ea - (i + 1) * 0.045, ea - i * 0.045 + 0.004);
-          ctx.stroke();
-        }
-        ctx.globalAlpha = 1;
       }
 
       // 3. 가운데: 모음의 바탕 · ㅡ ㅣ — 사용자가 그은 획(pick)은 펴지며 제자리로 가 앉고, 나머지 둘이 이어 그어짐

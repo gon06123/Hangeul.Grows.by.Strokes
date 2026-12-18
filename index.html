@@ -1,11 +1,45 @@
 <!doctype html>
+<!--
+  Hangeul.Grows.by.Strokes — 획을 긋고 돌리며 만져 보는 한글의 원리
+  © 2026 김준희 (Kim Junhee, gon06123). All rights reserved.
+-->
 <html lang="ko">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>자음 · 한글의 철학</title>
+  <title>Hangeul.Grows.by.Strokes</title>
+
+  <!-- SEO: 검색 엔진이 읽는 설명 · 제작자 · 대표 주소 -->
+  <meta name="description" content="『훈민정음』 해례본이 밝힌 한글의 철학과 원리 — 음양오행, 가획·병서·이체 — 를 직접 획을 긋고 원판을 돌리며 만져 보는 인터랙티브 웹입니다.">
+  <meta name="author" content="김준희 (Kim Junhee)">
+  <meta name="keywords" content="한글, 훈민정음, 해례본, 음양오행, 가획, 병서, 이체, 자음, 인터랙티브 웹, Hangeul, Hunminjeongeum">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://gon06123.github.io/Hangeul.Grows.by.Strokes/">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)">
+
+  <!-- 링크를 공유했을 때의 미리보기 (카카오톡 · 페이스북 · 스레드 등: Open Graph / X: Twitter Card) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Hangeul.Grows.by.Strokes">
+  <meta property="og:title" content="Hangeul.Grows.by.Strokes — 획을 긋고 돌리며 만져 보는 한글의 원리">
+  <meta property="og:description" content="음양오행과 가획·병서·이체, 『훈민정음』 해례본의 글자 만드는 원리를 직접 만져 보세요.">
+  <meta property="og:url" content="https://gon06123.github.io/Hangeul.Grows.by.Strokes/">
+  <meta property="og:image" content="https://gon06123.github.io/Hangeul.Grows.by.Strokes/img/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="오행 원판 둘레에 기본자 ㄱ ㄴ ㅁ ㅅ ㅇ에서 늘어난 자음 열일곱 자가 펼쳐진 인트로 장면">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hangeul.Grows.by.Strokes — 획을 긋고 돌리며 만져 보는 한글의 원리">
+  <meta name="twitter:description" content="음양오행과 가획·병서·이체, 『훈민정음』 해례본의 글자 만드는 원리를 직접 만져 보세요.">
+  <meta name="twitter:image" content="https://gon06123.github.io/Hangeul.Grows.by.Strokes/img/og-image.png">
+
+  <!-- 탭 아이콘 (파비콘) · 홈 화면 아이콘 -->
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <!-- Pretendard 에 없는 옛 글자 ㆁ ㆆ ㆅ ㅿ 만 Noto Sans KR 에서 받아 씀 (text= 로 그 네 글자만) -->
+  <!-- Pretendard 에 없는 옛 글자 ㆁ ㆆ ㆅ ㅿ 만 Noto Sans KR 에서 받아 씀 -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&amp;text=%E3%86%81%E3%86%86%E3%86%85%E3%85%BF&amp;display=swap">
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/consonant.css">
@@ -261,7 +295,7 @@
   </nav>
 
   <!-- About project: 프로젝트 소개 창 -->
-  <dialog class="about" id="about" aria-labelledby="about-title">
+  <dialog class="about" id="about" aria-labelledby="about-title" tabindex="-1">
     <!-- 왼쪽 그림: 자음 = 오행(바깥 원, 상생 순서), 모음 = 음양(가운데) -->
     <figure class="about-fig">
       <svg viewBox="-156 -140 312 276" role="img" aria-label="음양오행과 한글: 바깥 원에 다섯 기본 자음 ㄱ 木 어금니, ㄴ 火 혀, ㅁ 土 입술, ㅅ 金 이, ㅇ 水 목구멍이 상생 차례로 놓이고, 그 바깥으로 획을 더한 ㅋ, ㄷ ㅌ, ㅂ ㅍ, ㅈ ㅊ, ㆆ ㅎ 와 모양을 달리한 ㆁ ㄹ ㅿ 이 뻗어 나가며, 가운데에 모음의 바탕 · ㅡ ㅣ 와 점이 위·바깥인 양 ㅗ ㅏ, 아래·안인 음 ㅜ ㅓ.">
@@ -336,7 +370,7 @@
     </figure>
 
     <div class="about-body">
-    <h2 class="about-title" id="about-title">한글의 철학</h2>
+    <h2 class="about-title" id="about-title">한글의 철학과 원리</h2>
     <p>한글의 자음은 소리 내는 기관의 모양을, 모음은 하늘·땅·사람을 본떠 만들었습니다. 이 프로젝트는 『훈민정음』 해례본이 밝힌 글자 만드는 원리를, 직접 획을 긋고 돌리며 만져 보는 인터랙티브 웹입니다.</p>
     <ul class="about-list">
       <li><b>음양오행이란</b> 세상 모든 것이 서로 짝을 이루는 두 기운, 음(陰)과 양(陽), 그리고 나무(木)·불(火)·흙(土)·쇠(金)·물(水) 다섯 기운이 돌고 어울리며 이루어진다고 보는 동아시아의 오랜 생각입니다.</li>
@@ -350,7 +384,13 @@
     </ul>
     <!-- 맨 아래: 저작권 -->
     <footer class="about-foot">
-      <p class="about-copy">© 2026 gon06123. All rights reserved.</p>
+      <!-- 크레딧: 쓴 것의 출처 -->
+      <dl class="about-credits">
+        <div><dt>글꼴</dt><dd><a href="https://github.com/orioncactus/pretendard" target="_blank" rel="noopener">Pretendard</a> · <a href="https://fonts.google.com/noto/specimen/Noto+Sans+KR" target="_blank" rel="noopener">Noto Sans KR</a></dd></div>
+        <div><dt>라이브러리</dt><dd><a href="https://developers.kakao.com/docs/latest/ko/javascript/getting-started" target="_blank" rel="noopener">Kakao JavaScript SDK</a> (카카오톡 공유)</dd></div>
+        <div><dt>참고 자료</dt><dd>『훈민정음』 해례본(1446)</dd></div>
+      </dl>
+      <p class="about-copy">© 2026 김준희 (gon06123). All rights reserved.</p>
     </footer>
     </div>
   </dialog>

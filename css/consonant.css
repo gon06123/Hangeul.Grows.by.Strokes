@@ -199,11 +199,13 @@ body[data-view="metal"] .penta { background: transparent; pointer-events: none; 
 
 .edge {
   fill: none;
-  stroke: currentColor;
+  stroke: url(#edge-fade); /* 가운데는 회색, 양옆으로 갈수록 옅어짐 (js/penta.js 가 화면 폭에 맞춤) */
   stroke-width: var(--edge-w, 1.5px); /* js/penta.js 가 화면 크기에 맞춰 정함 */
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
+.edge-fade .mid { stop-color: var(--muted); }
+.edge-fade .side { stop-color: var(--faint); }
 .cell-bg { fill: transparent; }
 /* 글자 뒤 동그란 바탕: 원 선을 끊어 글자가 선 위에 얹혀 보이게 함 */
 .cell-dot { fill: var(--bg); }
@@ -211,10 +213,9 @@ body[data-view="metal"] .penta { background: transparent; pointer-events: none; 
 .cell.is-open.is-top .mark { cursor: pointer; } /* 눌러서 열리는 곳은 글자뿐 */
 
 /* 원판 글자: Pretendard SemiBold (크기·자리는 js/penta.js 의 fitLetters) */
-/* 맨 위(가운데)에 온 칸만 진하게, 나머지는 회색 → 돌리면 고른 글자가 바뀌는 게 보임.
-   아직 내용이 없는 칸(ㄴ ㅁ)은 맨 위에 와도 회색 그대로 */
+/* 맨 위(가운데)에 온 칸만 진하게, 나머지는 옅은 회색 → 가운데에 눈이 감 */
 .letter {
-  fill: var(--muted);
+  fill: var(--faint);
   stroke: none;
   transform-box: fill-box;
   transform-origin: center;
@@ -557,8 +558,8 @@ body:not([data-view="penta"]) .main-links,
     title-stroke 1.4s cubic-bezier(.45, 0, .25, 1) both,
     title-ink .6s ease both;
   animation-delay:
-    calc(150ms + var(--i) * 110ms),
-    calc(850ms + var(--i) * 110ms);
+    calc(150ms + var(--i) * var(--title-step, 110ms)),
+    calc(850ms + var(--i) * var(--title-step, 110ms)); /* 글자 사이 시차는 js/links.js 가 제목 길이에 맞춰 정함 */
 }
 @keyframes title-stroke { from { stroke-dashoffset: 3000; } to { stroke-dashoffset: 0; } }
 @keyframes title-ink { from { fill: rgb(255 255 255 / 0); } to { fill: #fff; } }
@@ -590,6 +591,20 @@ body:not([data-view="penta"]) .main-links,
   letter-spacing: .02em;
   color: rgb(255 255 255 / .38);
 }
+/* 크레딧: 왼쪽에 항목, 오른쪽에 내용 (좁으면 위아래로) */
+.about-credits {
+  margin: 0 0 14px;
+  display: grid;
+  gap: 6px;
+  color: rgb(255 255 255 / .56);
+}
+.about-credits > div { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 12px; }
+.about-credits dt { color: rgb(255 255 255 / .38); }
+.about-credits dd { margin: 0; min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+.about-credits a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgb(255 255 255 / .3); }
+.about-credits a:hover, .about-credits a:focus-visible { color: rgb(255 255 255 / .86); }
+.about:focus { outline: none; }
+@media (max-width: 600px) { .about-credits > div { grid-template-columns: 1fr; gap: 0; } }
 .about-body > p:not(.about-copy) { font-size: max(19px, min(1.354vw, 2.407vh)); line-height: 1.7; color: rgb(255 255 255 / .86); }
 .about-list {
   margin-top: 26px !important;

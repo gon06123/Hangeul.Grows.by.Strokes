@@ -11,6 +11,7 @@
   --fg: var(--black);
   --muted: var(--gray-5);
   --soft: var(--gray-8);   /* 본문보다 한 단계 옅은 글자 */
+  --faint: #d2d2d2;        /* muted 보다 더 옅게: 원판 옆 칸 글자 · 테두리 양옆 */
 
   --ease-spring: cubic-bezier(.34, 1.4, .5, 1);
   --font: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", /* Noto: 옛 글자 ㆁ ㆆ ㆅ ㅿ 만 (index.html) */ "Malgun Gothic", system-ui, sans-serif;
@@ -22,6 +23,7 @@
   --fg: var(--off-white);
   --muted: #8f8f8f;
   --soft: #c4c4c4;
+  --faint: #404040;
   color-scheme: dark;
 }
 

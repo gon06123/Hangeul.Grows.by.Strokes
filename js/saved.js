@@ -109,7 +109,7 @@
 
   async function share(btn) {
     const pageUrl = location.href.split('#')[0];
-    const text = en() ? `${cur.title} — The Philosophy of Hangeul` : `${cur.title} — 한글의 철학`;
+    const text = `${cur.title} — Hangeul.Grows.by.Strokes`;
     // PNG 가 이미 준비돼 있으면 곧바로 (누른 직후여야 공유 창이 열림)
     const b = cur.pngBlob || await cur.png.catch(() => null);
     if (b && navigator.canShare) {

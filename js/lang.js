@@ -92,7 +92,7 @@
     ['.fig-yy-cap', ['Dot up · out', 'Dot down · in']],
 
     // About project 창: 글
-    ['.about-title', 'The Philosophy of Hangeul'],
+    ['.about-title', 'The Philosophy and Principles of Hangeul'],
     ['.about-body > p:not(.about-copy)', 'Hangeul\'s consonants are shaped after the organs that make each sound; its vowels, after the sky, the earth and humankind. This project is an interactive website where you draw and turn the letters yourself to feel how they were made, as explained in the <i>Hunminjeongeum Haerye</i>, the 1446 book that introduced Hangeul.'],
     ['.about-list li', [
       '<b>Yin-Yang and the Five Elements</b> A long-held East Asian idea that everything in the world arises from two paired forces, yin (陰) and yang (陽), and from five forces — wood (木), fire (火), earth (土), metal (金) and water (水) — that circulate and combine.',
@@ -105,11 +105,20 @@
       '<b>Vowels · One dot, two dots</b> Adding one dot to ㅡ or ㅣ gives ㅗ ㅏ ㅜ ㅓ; adding two gives ㅛ ㅑ ㅠ ㅕ. These were then combined to make vowels such as ㅘ and ㅝ.',
     ]],
 
+    // About 창 맨 아래 크레딧 · 저작권
+    ['.about-credits dt', ['Fonts', 'Library', 'Reference']],
+    ['.about-credits dd', [
+      '<a href="https://github.com/orioncactus/pretendard" target="_blank" rel="noopener">Pretendard</a> · <a href="https://fonts.google.com/noto/specimen/Noto+Sans+KR" target="_blank" rel="noopener">Noto Sans KR</a>',
+      '<a href="https://developers.kakao.com/docs/latest/ko/javascript/getting-started" target="_blank" rel="noopener">Kakao JavaScript SDK</a> (KakaoTalk sharing)',
+      '<i>Hunminjeongeum Haerye</i> (1446)',
+    ]],
+    ['.about-copy', '© 2026 Kim Junhee (gon06123). All rights reserved.'],
+
     // 처음 화면 소개 (천·지·인 이름은 js/penta.js 가 먼저 만들어 둠)
     ['.intro-title', 'Feel the philosophy and principles of Hangeul'], // 캔버스가 이 글을 읽어 점 아래에 씀
     ['.intro-hint', 'Draw a stroke on the screen'], // 가운데 안내 동작 위에 작게
   ];
-  const TITLE = { ko: document.title, en: 'Consonants · The Philosophy of Hangeul' };
+  const TITLE = { ko: document.title, en: 'Hangeul.Grows.by.Strokes' };
 
   // 화면 읽기 프로그램용 속성 [선택자, 속성, 영어] (원판·음양 버튼·옆 장면 버튼 이름은 각 js 가 직접 바꿈)
   const ATTR = [
