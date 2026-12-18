@@ -29,6 +29,7 @@
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const live = document.getElementById('live');
+  const tr = (ko, en) => (document.documentElement.lang === 'en' ? en : ko); // 말에 맞춰 (js/lang.js)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pondOn = () => document.body.dataset.view === 'pond';
 
@@ -607,7 +608,7 @@
         letters.splice(i, 1);
         convert(to, 'ㆅ', now, p.side);
         ruleHold = { name: '병서', until: now + 2500 };
-        live.textContent = 'ㅎ 을 나란히 써서 ㆅ 이 되었습니다. 두 겹 파문이 가장 멀리 닿습니다.';
+        live.textContent = tr('ㅎ 을 나란히 써서 ㆅ 이 되었습니다. 두 겹 파문이 가장 멀리 닿습니다.', 'Two ㅎ side by side make ㆅ. Its double ripple reaches the farthest.');
       }
     }
   }
@@ -783,7 +784,7 @@
     const n = openCount();
     bloomSound(n - 1);
     if (n >= buds.length) finish(now);
-    else live.textContent = `파문이 닿아 꽃이 피었습니다. ${n} / ${buds.length}`;
+    else live.textContent = tr(`파문이 닿아 꽃이 피었습니다. ${n} / ${buds.length}`, `The ripple reached a bud and it bloomed. ${n} / ${buds.length}`);
   }
 
   // 파문의 맨 앞 물결이 글자·봉오리를 지나가는 그 순간에만: 글자는 따라 울리고, 봉오리는 핌.
@@ -821,7 +822,9 @@
         if (q.power < b.need) {
           // 파문이 약함: 봉오리가 떨기만 함
           b.shake = now;
-          live.textContent = b.need === 3 ? '단단한 봉오리입니다. ㅎ 처럼 센 파문이 닿아야 핍니다.' : '조금 단단한 봉오리입니다. ㆆ 보다 센 파문이 닿아야 핍니다.';
+          live.textContent = b.need === 3
+            ? tr('단단한 봉오리입니다. ㅎ 처럼 센 파문이 닿아야 핍니다.', 'A tight bud. Only a strong ripple, like that of ㅎ, will open it.')
+            : tr('조금 단단한 봉오리입니다. ㆆ 보다 센 파문이 닿아야 핍니다.', 'A fairly tight bud. It needs a ripple at least as strong as ㆆ.');
           continue;
         }
         bloom(b, now, q.chain);
@@ -842,7 +845,8 @@
     pads.forEach((p) => { p.pulse = fin + 120 + rand() * 360; }); // 둘레 잎들도 뒤따라 들썩
     letters.forEach((L) => { if (L.end === Infinity) L.shake = fin; });
     unisonSound((fin - now) / 1000);
-    live.textContent = `봉오리 ${buds.length} 송이가 모두 피어 연못이 하나로 통했습니다. 빈 곳을 누르면 흘려보냅니다.`;
+    live.textContent = tr(`봉오리 ${buds.length} 송이가 모두 피어 연못이 하나로 통했습니다. 빈 곳을 누르면 흘려보냅니다.`,
+      `All ${buds.length} buds have bloomed and the pond flows as one. Tap an empty spot to let it all flow away.`);
   }
 
   // 통함 뒤 빈 곳을 누름: 물살이 일어 글자와 꽃이 한쪽으로 떠내려감.
@@ -869,7 +873,7 @@
     recent = null;
     respawnAt = (reduce ? now + SINK : last) + 500;
     ruleHold = { name: '', until: 0 };
-    live.textContent = '물살에 글자와 꽃이 흘러갔습니다. 새 봉오리가 떠오릅니다.';
+    live.textContent = tr('물살에 글자와 꽃이 흘러갔습니다. 새 봉오리가 떠오릅니다.', 'The current carried the letters and flowers away. New buds rise.');
   }
 
   // 물살의 가속도(px/ms²): 화면 너비를 2.4초쯤에 건너감
@@ -950,9 +954,9 @@
       }
     }
     addLetter(g.x, g.y, S0 * holdScale(g, now), now, type);
-    live.textContent = type === 'ㅇ' ? 'ㅇ 이 떨어져 잔잔한 파문이 퍼집니다. 떠 있는 글자는 파문을 맞을 때마다 따라 울립니다.'
-      : type === 'ㆆ' ? 'ㆆ 이 떨어져 촘촘한 파문이 멀리 퍼집니다.'
-      : 'ㅎ 이 떨어져 센 파문이 멀리 퍼집니다. ㅎ 옆에 ㅎ 을 하나 더 떨어뜨리면 ㆅ 이 됩니다.';
+    live.textContent = type === 'ㅇ' ? tr('ㅇ 이 떨어져 잔잔한 파문이 퍼집니다. 떠 있는 글자는 파문을 맞을 때마다 따라 울립니다.', 'ㅇ drops and a gentle ripple spreads. Floating letters echo each time a ripple reaches them.')
+      : type === 'ㆆ' ? tr('ㆆ 이 떨어져 촘촘한 파문이 멀리 퍼집니다.', 'ㆆ drops and a dense ripple spreads far.')
+      : tr('ㅎ 이 떨어져 센 파문이 멀리 퍼집니다. ㅎ 옆에 ㅎ 을 하나 더 떨어뜨리면 ㆅ 이 됩니다.', 'ㅎ drops and a strong ripple spreads far. Drop another ㅎ beside it to make ㆅ.');
   }
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -1250,7 +1254,9 @@
       // 소리: 물이 빨려 드는 소리가 모였다가, 다 뭉친 순간 물속 공기방울이 '꿀렁' (ㅎ 이 더 높고 또렷하게)
       gulp(st);
       ruleHold = { name: '가획', until: now + 2500 };
-      live.textContent = st === 1 ? 'ㅇ 에 획이 더해져 단단히 뭉친 ㆆ. 파문이 더 멀리, 세게 닿습니다. 더 누르고 있으면 ㅎ.' : 'ㆆ 에 꼭지가 더해져 ㅎ. 파문이 가장 셉니다. 떼면 떨어집니다.';
+      live.textContent = st === 1
+        ? tr('ㅇ 에 획이 더해져 단단히 뭉친 ㆆ. 파문이 더 멀리, 세게 닿습니다. 더 누르고 있으면 ㅎ.', 'A stroke is added to ㅇ: a firm ㆆ. Its ripple reaches farther and harder. Keep holding for ㅎ.')
+        : tr('ㆆ 에 꼭지가 더해져 ㅎ. 파문이 가장 셉니다. 떼면 떨어집니다.', 'A top stroke is added to ㆆ: ㅎ. Its ripple is the strongest. Let go to drop it.');
     }
     const appear = easeOutBack(clamp01((el - 90) / 200));
     const breathe = reduce ? 0 : 0.03 * Math.sin(now * 0.012);
@@ -1359,7 +1365,8 @@
     if (!G) return;
     if (want && !guide.told) {
       guide.told = true;
-      live.textContent = '파문이 닿으면 봉오리가 핍니다. 꾹 누르고 있으면 ㅇ 에 획이 붙어 ㆆ, ㅎ 이 되고 파문이 더 멀리 닿습니다. 떠 있는 글자도 파문을 맞으면 따라 울립니다.';
+      live.textContent = tr('파문이 닿으면 봉오리가 핍니다. 꾹 누르고 있으면 ㅇ 에 획이 붙어 ㆆ, ㅎ 이 되고 파문이 더 멀리 닿습니다. 떠 있는 글자도 파문을 맞으면 따라 울립니다.',
+        'Buds bloom when a ripple reaches them. Press and hold, and strokes join ㅇ to make ㆆ, then ㅎ, whose ripples reach farther. Floating letters echo when a ripple reaches them.');
     }
     const cycle = G.kind === 'press' ? G_PRESS.end : PHASE;
     const tp = (now - guide.t0) % (cycle + GAP);
@@ -1377,7 +1384,7 @@
       ctx.textBaseline = 'middle';
       ctx.globalAlpha = 0.6 * guide.a;
       ctx.fillStyle = rgba(ink, 1);
-      ctx.fillText('빈 곳을 눌러 흘려보내기', G.x, G.y);
+      ctx.fillText(tr('빈 곳을 눌러 흘려보내기', 'Tap an empty spot to let it flow'), G.x, G.y);
       ctx.restore();
       return;
     }
@@ -1406,8 +1413,8 @@
       const land = holding ? 1 : lerp(0.9, 1, easeOutBack(clamp01((tp - P.release) / 320)));
       const ga = 0.32 * fade * clamp01((tp - 250) / 250) * (1 - after * 0.6);
       drawGlyph(partsOf(holdShape(fake, now), 0, 1, 1, []), G.x, G.y, G.s * sc * land, ga);
-      if (holding) label('꾹 누르기', G.x + G.s * 0.65 + gap, G.y, G.x - G.s * 0.65 - gap, 0.7 * fade * show);
-      else if (tp < P.reach) label('떼기', G.x + G.s * 0.65 + gap, G.y, G.x - G.s * 0.65 - gap, 0.7 * fade);
+      if (holding) label(tr('꾹 누르기', 'Press and hold'), G.x + G.s * 0.65 + gap, G.y, G.x - G.s * 0.65 - gap, 0.7 * fade * show);
+      else if (tp < P.reach) label(tr('떼기', 'Let go'), G.x + G.s * 0.65 + gap, G.y, G.x - G.s * 0.65 - gap, 0.7 * fade);
       // 파문: 떨어진 자리에서 봉오리까지 퍼짐 (겹 셋)
       if (b && !holding) {
         const r0 = G.s * sc * 0.45;
@@ -1450,7 +1457,7 @@
         }
         ctx.restore();
         const lx = b.x + b.s * 0.7 + gap;
-        label('꽃이 핌', lx, b.y, b.x - b.s * 0.7 - gap, 0.7 * fade * clamp01((tp - P.reach) / 300));
+        label(tr('꽃이 핌', 'It blooms'), lx, b.y, b.x - b.s * 0.7 - gap, 0.7 * fade * clamp01((tp - P.reach) / 300));
       }
     } else {
       if (fade > 0.3) guidePhase = '병서';
@@ -1458,7 +1465,7 @@
       const k = reduce ? 1 : easeInOut(clamp01((tp - 300) / 1400));
       const x = G.x + G.side * G.s * lerp(1.5, 0.75, k);
       drawGlyph(partsOf(SHAPE['ㅎ'], 0, 1, 1, []), x, G.y, G.s, 0.32 * fade);
-      label('옆에 ㅎ 하나 더', G.x + G.side * G.s * 1.5 + G.side * (G.s * 0.5 + gap), G.y,
+      label(tr('옆에 ㅎ 하나 더', 'One more ㅎ beside it'), G.x + G.side * G.s * 1.5 + G.side * (G.s * 0.5 + gap), G.y,
         G.x - G.side * (G.s * 0.6 + gap), 0.7 * fade * show);
     }
     ctx.restore();
@@ -1592,7 +1599,7 @@
     if (respawnAt && now >= respawnAt) {
       respawnAt = 0;
       spawnBuds(now);
-      live.textContent = `새 봉오리 ${buds.length} 송이가 떠올랐습니다.`;
+      live.textContent = tr(`새 봉오리 ${buds.length} 송이가 떠올랐습니다.`, `${buds.length} new buds have risen.`);
     }
     updatePulls(now);
     pushBuds(now, dt);

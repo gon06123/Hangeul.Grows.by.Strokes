@@ -7,6 +7,7 @@
   const root = document.documentElement;
   const btn = document.getElementById('theme-toggle');
   const live = document.getElementById('live');
+  const tr = (ko, en) => (document.documentElement.lang === 'en' ? en : ko); // 말에 맞춰 (js/lang.js)
   const polName = document.getElementById('pol-name');
   if (!btn) return;
 
@@ -18,8 +19,9 @@
     const ch = VOWELS[v];
     btn.dataset.v = String(v);
     btn.setAttribute('aria-pressed', String(dark));
-    btn.setAttribute('aria-label', `${dark ? '밝은' : '어두운'} 화면으로 (지금 ${dark ? '음' : '양'}, ${ch})`);
-    btn.title = `${ch} · ${dark ? '음 陰' : '양 陽'}`;
+    btn.setAttribute('aria-label', tr(`${dark ? '밝은' : '어두운'} 화면으로 (지금 ${dark ? '음' : '양'}, ${ch})`,
+      `Switch to ${dark ? 'light' : 'dark'} mode (now ${dark ? 'yin' : 'yang'}, ${ch})`));
+    btn.title = `${ch} · ${tr(dark ? '음 陰' : '양 陽', dark ? 'Yin 陰' : 'Yang 陽')}`;
     const en = root.lang === 'en'; // js/lang.js 가 정함
     if (polName) polName.textContent = dark ? (en ? 'Yin(陰)' : '음(陰)') : (en ? 'Yang(陽)' : '양(陽)');
   }
@@ -31,7 +33,9 @@
     root.dataset.theme = next;
     try { localStorage.setItem('theme', next); } catch (_) {}
     render();
-    if (live) live.textContent = `${next === 'dark' ? '어두운 화면, 음' : '밝은 화면, 양'}(${VOWELS[v]})`;
+    if (live) live.textContent = next === 'dark'
+      ? tr(`어두운 화면, 음(${VOWELS[v]})`, `Dark mode, yin (${VOWELS[v]})`)
+      : tr(`밝은 화면, 양(${VOWELS[v]})`, `Light mode, yang (${VOWELS[v]})`);
   });
 
   render();

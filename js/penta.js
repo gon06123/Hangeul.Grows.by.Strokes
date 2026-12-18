@@ -24,6 +24,7 @@
   const svg = penta.querySelector('svg');
   const back = document.getElementById('to-penta');
   const live = document.getElementById('live');
+  const tr = (ko, en) => (document.documentElement.lang === 'en' ? en : ko); // 말에 맞춰 (js/lang.js)
 
   // 나무의 ㄱ 과 같은 모양 (js/consonant.js 가 글꼴 ㄱ 을 재서 정함): 글자 크기 1, 원점 = 세로획 아래 가운데
   const gPath = ({ T, TH, ARM }) => `M${-ARM} -1 H${T / 2} V0 H${-T / 2} V${-1 + TH} H${-ARM} Z`;
@@ -32,11 +33,11 @@
   const R = 90;         // 원 반지름 (viewBox 단위, viewBox 는 -100~100)
   const STEP = 72;      // 한 칸 = 72°
   const CELLS = [
-    { ch: 'ㄱ', open: true, scene: 'tree', name: 'ㄱ 나무' },
-    fire ? { ch: 'ㄴ', open: true, scene: 'fire', name: 'ㄴ 불' } : { ch: 'ㄴ' },
-    { ch: 'ㅁ', open: true, scene: 'earth', name: 'ㅁ 흙더미' },
-    { ch: 'ㅅ', open: true, scene: 'metal', name: 'ㅅ 쇠' },
-    { ch: 'ㅇ', open: true, scene: 'pond', name: 'ㅇ 연못' },
+    { ch: 'ㄱ', open: true, scene: 'tree', name: 'ㄱ 나무', nameEn: 'the ㄱ tree' },
+    fire ? { ch: 'ㄴ', open: true, scene: 'fire', name: 'ㄴ 불', nameEn: 'the ㄴ fire' } : { ch: 'ㄴ' },
+    { ch: 'ㅁ', open: true, scene: 'earth', name: 'ㅁ 흙더미', nameEn: 'the ㅁ mound of earth' },
+    { ch: 'ㅅ', open: true, scene: 'metal', name: 'ㅅ 쇠', nameEn: 'the ㅅ metal' },
+    { ch: 'ㅇ', open: true, scene: 'pond', name: 'ㅇ 연못', nameEn: 'the ㅇ pond' },
   ];
   const FIRE = 1; // ㄴ 칸
   const EARTH = 2; // ㅁ 칸
@@ -170,8 +171,14 @@
 
   svg.setAttribute('tabindex', '0');
   svg.setAttribute('role', 'group');
-  svg.setAttribute('aria-roledescription', '원판');
-  svg.setAttribute('aria-label', '자음 원판. 좌우 방향키로 돌리고, ㄱ 이 맨 위에 오면 Enter 로 ㄱ 나무를, ' + (fire ? 'ㄴ 이 맨 위에 오면 ㄴ 불을, ' : '') + 'ㅁ 이 맨 위에 오면 ㅁ 흙더미를, ㅅ 이 맨 위에 오면 ㅅ 쇠를, ㅇ 이 맨 위에 오면 ㅇ 연못을 엽니다.');
+  function labelWheel() {
+    svg.setAttribute('aria-roledescription', tr('원판', 'wheel'));
+    svg.setAttribute('aria-label', tr(
+      '자음 원판. 좌우 방향키로 돌리고, ㄱ 이 맨 위에 오면 Enter 로 ㄱ 나무를, ' + (fire ? 'ㄴ 이 맨 위에 오면 ㄴ 불을, ' : '') + 'ㅁ 이 맨 위에 오면 ㅁ 흙더미를, ㅅ 이 맨 위에 오면 ㅅ 쇠를, ㅇ 이 맨 위에 오면 ㅇ 연못을 엽니다.',
+      'Consonant wheel. Turn it with the left and right arrow keys; press Enter when a letter is at the top to open its scene: ㄱ the tree, ' + (fire ? 'ㄴ the fire, ' : '') + 'ㅁ the mound of earth, ㅅ the metal, ㅇ the pond.'));
+  }
+  labelWheel();
+  document.addEventListener('langchange', labelWheel);
 
   const openCell = cells[0];
   const openGlyph = openCell.querySelector('.glyph-ref'); // 날아갈 ㄱ 의 자리 (세로획 아래 가운데가 원점)
@@ -278,8 +285,11 @@
     if (k !== shownTop) {
       shownTop = k;
       const c = CELLS[k];
-      const name = elementEls[k] ? elementEls[k].querySelector('.el-name').textContent : '';
-      live.textContent = c.open ? `${c.ch}, ${name}. Enter 로 ${c.name} 열기` : `${c.ch}, ${name} (비어 있음)`;
+      // 한자와 이름 사이를 띄워 읽힘 (木나무 → 木 나무)
+      const name = elementEls[k] ? elementEls[k].querySelector('.el-name').textContent.trim().replace(/^([一-鿿])\s*/, '$1 ') : '';
+      live.textContent = c.open
+        ? tr(`${c.ch}, ${name}. Enter 로 ${c.name} 열기`, `${c.ch}, ${name}. Press Enter to open ${c.nameEn}`)
+        : tr(`${c.ch}, ${name} (비어 있음)`, `${c.ch}, ${name} (empty)`);
     }
   }
   // 놓을 때: 던진 빠르기 v(°/초)만큼 조금 더 미끄러질 자리를 내다보고 가장 가까운 칸에 멈춤.
@@ -723,23 +733,26 @@
     if (SCENE[view].landed) requestAnimationFrame(() => SCENE[view].landed());
   }
 
-  /* ---------- 처음 들어오면: 점 하나에서 열일곱 자로 (캔버스) ----------
+  /* ---------- 처음 들어오면: 한 획에서 열일곱 자로 (캔버스) ----------
      바탕: 훈민정음 해례의 모음 바탕 · ㅡ ㅣ (하늘·땅·사람), 초성 열일곱 자, 오행, 오음(아 角 · 설 徵 · 순 宮 · 치 商 · 후 羽).
-     처음 화면: 숨 쉬는 점 하나와 그 아래 문구 (.intro-title 의 글: 언어를 바꾸면 따라 바뀜)
-     흐름 (누른 뒤 시각):
-       0.0s  문구의 글자들이 가운데부터 차례로 점 속으로 빨려 들어감 (점이 그만큼 부풂)
-       0.45s 점(·, 하늘)이 삼키듯 줄며 누른 쪽으로 살짝 밀렸다가 왼쪽에 앉음
-       0.6s  천지인: ㅡ(땅), ㅣ(사람)이 차례로 그어져 가운데에 · ㅡ ㅣ 가 나란히 섬
+     처음 화면: 문구 (.intro-title 의 글: 언어를 바꾸면 따라 바뀜)와 '한 획을 그어 보세요'.
+       가운데에는 · ㅡ ㅣ 가 옅게 번갈아 그어졌다 사라짐 (어떤 획이든 된다는 귀띔)
+     사용자가 한 획을 그음 (누르는 동안 먹선이 따라 그어지고, 문구는 스르르 사라짐):
+       짧게 찍으면 ·(하늘), 가로로 길면 ㅡ(땅), 세로로 길면 ㅣ(사람)
+     흐름 (손을 뗀 뒤 시각):
+       0.0s  그은 획이 반듯하게 펴지며 · ㅡ ㅣ 중 제자리로 가 앉음
+       0.45s 천지인: 나머지 둘이 차례로 그어져 가운데에 · ㅡ ㅣ 가 나란히 섬
        1.15s 오행: 둘레에서 획이 다섯 방향으로 뻗어 원 위에 닿고, 원이 그어지며 기본자 ㄱ ㄴ ㅁ ㅅ ㅇ 가 써짐 (각자 제 음)
        2.55s 가획: 기본자에서 글자가 바깥으로 빠져나오며 획이 돋음 ㄱ→ㅋ, ㄴ→ㄷ→ㅌ, ㅁ→ㅂ→ㅍ, ㅅ→ㅈ→ㅊ, ㅇ→ㆆ→ㅎ
-       3.7s  이체: ㆁ ㄹ ㅿ 이 기본자 옆에서 비틀리며 모양을 바꿔 나옴 (옅게) → 모두 열일곱 자
+       3.7s  이체: ㆁ ㄹ ㅿ 이 기본자 옆으로 미끄러져 나오며 모양이 바뀜 (가획자와 같은 움직임 · 진하기) → 모두 열일곱 자
        5.0s  상생: 원 위로 굵은 획이 누른 쪽 글자부터 한 바퀴. 지나는 글자마다 울리고 뻗어 나간 글자들을 기본자로 거둬들임
        6.7s  원판: 원이 커지며 진짜 원판 자리로 천천히(2.4s) 내려앉고, 다섯 자음은 원에 붙은 채 시계 방향으로 한 바퀴 돌아 원판 글자 자리에 꼭 맞게 섬.
              글자는 처음부터 원판과 같은 글꼴(Pretendard SemiBold)이라 바꿔치기해도 이음매가 없음.
              가운데의 · ㅡ ㅣ 는 셋 다 오른쪽 위 음양 버튼으로 날아감: ㅣ 는 기둥, ㅡ 는 일어서서 기둥에 겹침,
              · 는 짧은 획이 되어 ㅏ(어두운 화면이면 ㅓ).
              다 내려앉으면 원판 글자·테두리·버튼이 그 자리에 나타나고 캔버스는 스르르 걷힘
-     누른 방향이 고르는 것: 점에서 누른 쪽에 있는 기운이 맨 먼저 생기고, 상생 한 바퀴도 거기서 시작함.
+     기본자는 늘 ㄱ 부터 시계 방향(ㄴ ㅁ ㅅ ㅇ)으로 생기고, 상생 한 바퀴도 ㄱ 에서 시작함.
+     Enter·Space 는 가운데에 점(·)을 찍은 것으로 침.
      흐르는 중에 또 누르면(Enter·Space·Esc) 곧바로 원판으로 내려앉음 */
   const intro = document.getElementById('intro');
   if (intro && view === 'penta') startIntro();
@@ -758,7 +771,6 @@
     const easeOut = (t) => 1 - Math.pow(1 - t, 3);
     const easeBack = (t) => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
     const span = (t, a, d) => clamp01((t - a) / d); // a 부터 d 동안 0 → 1
-    const bump = (u) => (u > 0 && u < 1 ? Math.sin(Math.PI * u) : 0);
     const say = (s) => { if (live) live.textContent = s; };
 
     const SW = 0.13; // 둘레로 뻗는 획의 굵기 (칸 크기 배수)
@@ -772,13 +784,20 @@
       { base: 'ㅇ', han: '水', hz: 440.0, add: ['ㆆ', 'ㅎ'] },
     ];
 
-    // 때 (ms, 누른 뒤)
+    // 가운데 · ㅡ ㅣ 의 크기 (가운데 원 R1 배수)
+    const TSW = 0.062; // ㅡ ㅣ 굵기 (사용자가 긋는 먹선도 이 굵기)
+    const GAP = 0.37;  // 가운데에서 · 와 ㅣ 까지
+    const HALF = 0.17; // ㅡ ㅣ 반 길이
+    const DOT = 0.07;  // · 반지름
+    const TRIO = ['·', 'ㅡ', 'ㅣ'];
+
+    // 때 (ms, 획을 긋고 손을 뗀 뒤)
     const T = {
-      suckDur: 300,
-      p0: 450, poke: 600, trioDur: 300,
+      poke: 450, trioDur: 300, trioStep: 150, // poke: 그은 획이 제자리에 앉는 시간. 그 뒤 나머지 둘이 trioStep 간격으로
+      fadeDur: 250, // 긋기 시작하면 문구가 사라지는 시간
       born: 1150, bornStep: 190, flyDur: 200, writeDur: 420,
-      add1: 2550, addStep: 140, addDur: 620, add2Gap: 540,
-      odd: 3700, oddStep: 120, oddDur: 650,
+      add1: 2550, addStep: 140, addDur: 520, add2Gap: 400, // 파생자: 기본자처럼 빠르게, 대신 튀지 않고 한 곡선으로 매끄럽게
+      odd: 3700, oddStep: 140, oddDur: 520, // 이체자도 가획자와 같은 빠르기 · 간격
       lap: 5000, lapDur: 1500, backDur: 460,
       wheel: 6700, wheelDur: 1700, // 원판으로 한 바퀴 돌며 내려앉는 시간
     };
@@ -912,12 +931,26 @@
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    // 처음 화면의 문구: 점 아래 가운데. 누르면 글자마다 점 속으로 빨려 듦 (가운데 글자부터)
+    // 여러 점을 잇는 먹선 (끝은 각지게 — 둥근 끝이 필요하면 dot 으로 덧씀)
+    function polyline(q, lw, alpha) {
+      if (q.length < 2 || alpha <= 0.003 || lw <= 0) return;
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(q[0][0], q[0][1]);
+      for (let i = 1; i < q.length; i++) ctx.lineTo(q[i][0], q[i][1]);
+      ctx.stroke();
+      ctx.lineJoin = 'miter';
+      ctx.globalAlpha = 1;
+    }
+    // 처음 화면의 문구: 가운데 아래. 긋기 시작하면 스르르 사라짐 (진하기만)
     const fam = () => getComputedStyle(body).fontFamily;
-    // t: 누른 뒤 시간 (누르기 전엔 -1). 돌려주는 값: 점에 닿은 글자의 비율 (점이 그만큼 부풂)
-    function drawPhrase(g, t, fade = 1) {
+    function drawPhrase(g, fade = 1) {
       const phrase = (titleEl && titleEl.textContent.trim()) || '';
-      if (!phrase) return 1;
+      if (!phrase || fade <= 0.003) return;
       // 아주 크게: 1920×1080 에서 86px 쯤. 좁은 화면에서는 화면 폭의 90% 안에 들어오게 줄임
       let fs = Math.max(28, Math.min(96, g.m * 0.08));
       ctx.font = `600 ${fs}px ${fam()}`;
@@ -930,49 +963,13 @@
         total = ctx.measureText(phrase).width;
       }
       ctx.fillStyle = ink;
-      const x0 = g.cx - total / 2;
       const y0 = g.cy + Math.max(70, g.R1 * 0.62) + fs * 0.5;
-      let n = 0, got = 0;
-      for (let i = 0; i < phrase.length; i++) {
-        const ch = phrase[i];
-        if (ch === ' ') continue;
-        n++;
-        const cx = x0 + ctx.measureText(phrase.slice(0, i)).width + ctx.measureText(ch).width / 2;
-        let x = cx, y = y0, s = 1, a = 0.8 * fade;
-        if (t >= 0) {
-          const dx = cx - g.cx;
-          const delay = (Math.abs(dx) / (total / 2)) * (T.p0 - T.suckDur);
-          const u = span(t, delay, T.suckDur);
-          if (u >= 1) { got++; continue; }
-          const p = u * u; // 점점 빨라지며 빨려 듦
-          const curl = Math.sin(Math.PI * p) * 0.18 * Math.hypot(dx, y0 - g.cy) * Math.sign(dx || 1);
-          x = lerp(cx, g.cx, p) - curl * 0.15;
-          y = lerp(y0, g.cy, p) + curl * 0.35;
-          s = lerp(1, 0.2, p);
-          a *= 1 - Math.pow(p, 4);
-        }
-        if (a <= 0.003) continue;
-        ctx.globalAlpha = a;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(s, s);
-        ctx.fillText(ch, 0, 0);
-        ctx.restore();
-      }
-      // 그 아래 작게 '화면을 클릭해 시작하세요': 문구보다 늦게 나타나 천천히 숨 쉬듯 진해졌다 옅어짐 (진하기만). 누르면 곧바로 사라짐
-      const hint = (hintEl && hintEl.textContent.trim()) || '';
-      const ha = hint ? hintK * (t >= 0 ? 1 - span(t, 0, 200) : 1) : 0;
-      if (ha > 0.003) {
-        const hs = Math.max(14, fs * 0.26);
-        ctx.font = `400 ${hs}px ${fam()}`;
-        ctx.globalAlpha = ha;
-        ctx.fillText(hint, g.cx, y0 + fs * 0.6 + hs * 1.6);
-      }
+      ctx.globalAlpha = 0.8 * fade;
+      ctx.fillText(phrase, g.cx, y0);
+      // (긋기 안내는 문구 아래가 아니라 가운데 안내 동작 위에 씀 — drawGuide)
       ctx.globalAlpha = 1;
-      return n ? got / n : 1;
     }
     const hintEl = intro.querySelector('.intro-hint');
-    let hintK = 0; // 안내 문구의 진하기 (drawIdle 이 정함)
     function han(ch, x, y, size, alpha) {
       if (alpha <= 0.003) return;
       ctx.globalAlpha = alpha;
@@ -1001,7 +998,7 @@
       }
       return ac;
     }
-    function whoosh() { // 글자들이 점으로 빨려 드는 바람 소리
+    function whoosh() { // 그은 획이 제자리로 가 앉는 바람 소리
       if (!ac) return;
       const t0 = ac.currentTime, dur = 0.5;
       const n = Math.floor(ac.sampleRate * dur);
@@ -1024,32 +1021,76 @@
     }
 
     /* 상태 */
-    let state = 'idle'; // idle(점 하나) | play | done
+    let state = 'idle'; // idle(빈 화면) | draw(긋는 중) | play
     let t0 = 0;
-    let k0 = 0;         // 맨 먼저 생기는 기운 (누른 쪽)
-    let clickAng = -Math.PI / 2;
+    let k0 = 0;         // 맨 먼저 생기는 기운 (늘 ㄱ)
+    let pick = '·';     // 사용자가 그은 획이 된 것: · ㅡ ㅣ
+    let stroke = null;  // 긋는 획: { id, pts: [[x, y]…], res: 고르게 다시 뽑은 점들 }
+    let downAt = 0;     // 긋기 시작한 때
     const idleAt = performance.now();
     const events = [];
 
     function schedule() {
       events.length = 0;
       const add = (at, fn) => events.push({ at, fn });
-      // 소리는 문구가 점으로 빨려 드는 바람 소리 하나뿐 (나머지 음은 뺐음)
+      // 소리는 그은 획이 제자리로 가 앉는 바람 소리 하나뿐
       add(0, whoosh);
       events.sort((a, b) => a.at - b.at);
     }
 
-    function start(x, y) {
-      const dx = x - W / 2, dy = y - H / 2;
-      clickAng = Math.hypot(dx, dy) < 6 ? -Math.PI / 2 : Math.atan2(dy, dx);
-      // 누른 쪽에 가장 가까운 자리 (ㄱ 위, 시계 방향으로 ㄴ ㅁ ㅅ ㅇ)
-      k0 = ((Math.round((clickAng + Math.PI / 2) / (TAU / 5)) % 5) + 5) % 5;
+    // 획 길이를 따라 고르게 n 개의 점으로 다시 뽑음 (펴지며 제자리로 갈 때 점마다 짝을 맞추려고)
+    function resample(pts, n) {
+      const d = [0];
+      for (let i = 1; i < pts.length; i++) d.push(d[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      const L = d[d.length - 1];
+      if (pts.length < 2 || L === 0) return [pts[0].slice()];
+      const out = [];
+      let j = 0;
+      for (let i = 0; i < n; i++) {
+        const s = (L * i) / (n - 1);
+        while (j < pts.length - 2 && d[j + 1] < s) j++;
+        const u = clamp01((s - d[j]) / (d[j + 1] - d[j] || 1));
+        out.push([lerp(pts[j][0], pts[j + 1][0], u), lerp(pts[j][1], pts[j + 1][1], u)]);
+      }
+      return out;
+    }
+    // 그은 획이 무엇이 되나: 짧으면 ·(하늘), 길면 가로 ㅡ(땅) · 세로 ㅣ(사람) 중 더 길게 뻗은 쪽
+    function classify(g, pts) {
+      let len = 0;
+      for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      if (len < g.R1 * 0.22) return '·';
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+      return Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys) ? 'ㅡ' : 'ㅣ';
+    }
+    // 그은 획이 가 앉을 자리 [시작, 끝] — 그은 방향 그대로 (오른쪽에서 왼쪽으로 그었으면 거꾸로)
+    function settleTarget(g) {
+      const gap = g.R1 * GAP, half = g.R1 * HALF;
+      const a = stroke.pts[0], b = stroke.pts[stroke.pts.length - 1];
+      if (pick === '·') return [[g.cx - gap, g.cy], [g.cx - gap, g.cy]];
+      if (pick === 'ㅡ') {
+        const L = [g.cx - half, g.cy], R2 = [g.cx + half, g.cy];
+        return a[0] <= b[0] ? [L, R2] : [R2, L];
+      }
+      const U = [g.cx + gap, g.cy - half], D = [g.cx + gap, g.cy + half];
+      return a[1] <= b[1] ? [U, D] : [D, U];
+    }
+
+    // 손을 떼면: 그은 획을 읽고 흐름을 시작함
+    function start() {
+      const g = geo();
+      const pts = stroke.pts;
+      pick = classify(g, pts);
+      stroke.res = resample(pts, 32);
+      k0 = 0; // 늘 ㄱ(맨 위)부터 시계 방향으로 ㄴ ㅁ ㅅ ㅇ
       if (reduce) { finish(); return; } // 움직임 줄이기: 곧바로 원판
       audio();
       schedule();
       t0 = performance.now();
       state = 'play';
-      say('가운데에 · ㅡ ㅣ 가 서고, 그 둘레에서 다섯 획이 뻗어 나가 원 위에 기본자 ㄱ ㄴ ㅁ ㅅ ㅇ 로 생겨나며, 획을 더해 열일곱 자가 됩니다');
+      const name = { '·': '하늘(·)', 'ㅡ': '땅(ㅡ)', 'ㅣ': '사람(ㅣ)' }[pick];
+      const nameEn = { '·': 'sky (·)', 'ㅡ': 'earth (ㅡ)', 'ㅣ': 'human (ㅣ)' }[pick];
+      say(tr(`그은 획이 ${name}이 되었습니다. 가운데에 · ㅡ ㅣ 가 서고, 그 둘레에서 다섯 획이 뻗어 나가 원 위에 기본자 ㄱ ㄴ ㅁ ㅅ ㅇ 로 생겨나며, 획을 더해 열일곱 자가 됩니다`,
+        `Your stroke became ${nameEn}. · ㅡ ㅣ stand in the center; five strokes reach out from around them and become the basic letters ㄱ ㄴ ㅁ ㅅ ㅇ on the circle, and adding strokes makes seventeen letters`));
     }
     // 흐르는 중에 또 누르면: 남은 장면을 건너뛰고 곧바로 원판으로 내려앉음 (건너뛴 소리는 내지 않음)
     function skip() {
@@ -1060,25 +1101,98 @@
     }
 
     /* 장면 */
+    // 긋기 시작하면 문구·본보기가 스르르 사라지는 정도 (1 → 0)
+    const fadeAt = (now) => (state === 'idle' ? 1 : 1 - span(now - downAt, 0, T.fadeDur));
+
+    // 안내 동작 (나무·연못·불 페이지와 같은 모양): 옅은 손끝이 가운데를 눌러(고리가 퍼짐) 획을 긋고,
+    // 그 위에 작은 글씨 '화면에 획을 그어보세요'. 가로 ㅡ → 세로 ㅣ → 점 · 차례로, 한 장면 3초 · 사이 쉼 0.35초
+    const G_PHASE = 3000, G_GAP = 350;
+    const gSmooth = (v) => { v = clamp01(v); return v * v * (3 - 2 * v); };
+    function gFinger(g, x, y, sinceDown, alpha) {
+      ctx.fillStyle = ctx.strokeStyle = ink;
+      if (sinceDown >= 0 && sinceDown < 450) { // 누르는 순간 둘레로 고리가 퍼짐
+        const k = sinceDown / 450;
+        ctx.globalAlpha = alpha * 0.8 * (1 - k);
+        ctx.lineWidth = Math.max(1.5, g.m * 0.0025);
+        ctx.beginPath();
+        ctx.arc(x, y, g.m * (0.008 + 0.026 * k), 0, TAU);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(5, g.m * 0.009), 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    function drawGuide(g, ms, fade) {
+      const P = G_PHASE + G_GAP;
+      const c = ['ㅡ', 'ㅣ', '·'][Math.floor(ms / P) % 3];
+      const tp = ms % P;
+      if (tp > G_PHASE) return;
+      const f = fade * gSmooth(tp / 200) * (1 - gSmooth((tp - (G_PHASE - 400)) / 400));
+      const fa = 0.6 * f, la = 0.75 * f * gSmooth((tp - 250) / 300);
+      const half = g.R1 * 0.4, tsw = g.R1 * TSW; // 시범 획은 실제 ㅡ ㅣ 보다 길게 (긋는 움직임이 잘 보이게)
+      // 손끝: 0.3초에 누르고, 0.4~1.3초 동안 그음 (점은 누르기만)
+      const k = c === '·' ? 0 : gSmooth((tp - 400) / 900);
+      const [x0, y0, x1, y1] = c === 'ㅡ' ? [g.cx - half, g.cy, g.cx + half, g.cy]
+        : c === 'ㅣ' ? [g.cx, g.cy - half, g.cx, g.cy + half] : [g.cx, g.cy, g.cx, g.cy];
+      const x = lerp(x0, x1, k), y = lerp(y0, y1, k);
+      // 손끝이 지나간 자리에 옅은 먹선 (점이면 누른 자리에 점)
+      const ia = 0.35 * f * (tp > 300 ? 1 : 0);
+      if (c === '·') dot(x0, y0, g.R1 * DOT * easeBack(span(tp, 300, 300)), ia);
+      else if (k > 0) {
+        line(x0, y0, x, y, tsw, ia);
+        dot(x0, y0, tsw / 2, ia);
+        dot(x, y, tsw / 2, ia);
+      }
+      gFinger(g, x, y, tp - 300, fa);
+      guideText(g, la);
+    }
+    // 작은 글씨: 가운데 위에 '화면에 획을 그어보세요' (.intro-hint 의 글 — 언어를 바꾸면 따라 바뀜)
+    function guideText(g, alpha) {
+      const text = (hintEl && hintEl.textContent.trim()) || '';
+      if (!text || alpha <= 0.003) return;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = ink;
+      ctx.font = `600 ${Math.round(Math.max(15, g.R1 * 0.17))}px ${fam()}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(text, g.cx, g.cy - g.R1 * 0.62);
+      ctx.globalAlpha = 1;
+    }
+
+    // 긋는 중인 먹선 (둥근 끝)
+    function drawLive(g) {
+      const q = stroke.pts, w = g.R1 * TSW;
+      polyline(q, w, 1);
+      dot(q[0][0], q[0][1], w / 2, 1);
+      dot(q[q.length - 1][0], q[q.length - 1][1], w / 2, 1);
+    }
+
+    // 손을 뗀 뒤: 그은 획이 반듯하게 펴지며 제자리로 (e: 0 → 1)
+    function drawSettle(g, e) {
+      const P = stroke.res, n = P.length;
+      const [A, B] = settleTarget(g);
+      const tsw = g.R1 * TSW;
+      const w = pick === '·' ? lerp(tsw, g.R1 * DOT * 2, e) : tsw;
+      const q = P.map((p, i) => {
+        const v = n > 1 ? i / (n - 1) : 0;
+        return [lerp(p[0], lerp(A[0], B[0], v), e), lerp(p[1], lerp(A[1], B[1], v), e)];
+      });
+      polyline(q, w, 1);
+      const capR = pick === '·' ? w / 2 : (w / 2) * (1 - e); // ㅡ ㅣ 는 끝이 각지게 바뀜
+      dot(q[0][0], q[0][1], capR, 1);
+      dot(q[n - 1][0], q[n - 1][1], capR, 1);
+    }
+
     function drawIdle(now) {
       const g = geo();
-      const d0 = g.R1 * 0.07;
       const s = (now - idleAt) / 1000;
-      // 숨 쉬는 점 하나, 이따금 둘레로 옅은 물결 (눌러 보고 싶게)
-      const u = (s % 2.6) / 2.6;
-      if (!reduce && s > 0.6) {
-        ctx.globalAlpha = 0.22 * (1 - u);
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = g.lw;
-        ctx.beginPath();
-        ctx.arc(g.cx, g.cy, d0 + g.R1 * 0.38 * easeOut(u), 0, TAU);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-      dot(g.cx, g.cy, d0 * (1 + (reduce ? 0 : 0.08 * Math.sin((s * TAU) / 1.8))), 1);
-      // 안내 문구: 1.4초 뒤 스르르, 그다음 0.35 ~ 0.6 사이로 느리게 숨 쉼
-      hintK = reduce ? 0.5 : span(s, 1.4, 0.8) * (0.475 + 0.125 * Math.sin(((s - 2.2) * TAU) / 3.2));
-      drawPhrase(g, -1, reduce ? 1 : span(s, 0.2, 0.7)); // 문구는 점보다 조금 늦게 스르르
+      const fade = fadeAt(now);
+      if (!reduce && s > 1.4) drawGuide(g, (s - 1.4) * 1000, fade); // 안내 문구가 나올 즈음부터
+      if (reduce) guideText(g, 0.6 * fade); // 움직임 줄이기: 안내 동작 없이 글씨만
+      drawPhrase(g, (reduce ? 1 : span(s, 0.2, 0.7)) * fade);
+      if (state === 'draw') drawLive(g);
     }
 
     function drawPlay(t) {
@@ -1119,31 +1233,31 @@
         ctx.globalAlpha = 1;
       }
 
-      // 3. 가운데: 모음의 바탕 · ㅡ ㅣ
+      // 3. 가운데: 모음의 바탕 · ㅡ ㅣ — 사용자가 그은 획(pick)은 펴지며 제자리로 가 앉고, 나머지 둘이 이어 그어짐
       const side = document.documentElement.dataset.theme === 'dark' ? -1 : 1; // ㅏ 면 오른쪽, ㅓ 면 왼쪽
-      const tsw = g.R1 * 0.062; // ㅡ ㅣ 굵기
-      const gap = g.R1 * 0.37;  // 가운데에서 · 와 ㅣ 까지
-      const half = g.R1 * 0.17; // ㅡ ㅣ 반 길이
-      const got = t < T.p0 + T.suckDur ? drawPhrase(g, t) : 1;
-      const full = t < T.p0 ? got : 1 - span(t, T.p0, 220);
-      const u0 = span(t, T.p0, T.poke - T.p0);
-      const off = g.R1 * 0.08 * Math.sin(Math.PI * u0);
-      const sit = ease(span(t, T.poke, T.trioDur));
-      const dx0 = lerp(g.cx + Math.cos(clickAng) * off, g.cx - gap, sit);
-      const dy0 = lerp(g.cy + Math.sin(clickAng) * off, g.cy, sit);
-      const r0d = g.R1 * 0.07 * (1 + 0.45 * full);
+      const tsw = g.R1 * TSW, gap = g.R1 * GAP, half = g.R1 * HALF;
+      drawPhrase(g, fadeAt(t0 + t)); // 빨리 그었으면 문구가 마저 사라짐
+      const dx0 = g.cx - gap, dy0 = g.cy;
+      const r0d = g.R1 * DOT;
+      const others = TRIO.filter((c) => c !== pick);
+      const at = (c) => T.poke + others.indexOf(c) * T.trioStep; // 나머지 둘이 그어지기 시작하는 때
+      const settle = ease(span(t, 0, T.poke));
+      const mine = (c) => (pick === c ? (settle >= 1 ? 1 : 0) : span(t, at(c), T.trioDur)); // 0 이면 아직 안 그림
+      if (settle < 1 && !land) drawSettle(g, settle);
       // 원판으로 바뀔 때 세 모음이 모두 오른쪽 위 음양 버튼으로 날아감 (조금씩 엇갈려 ㅣ → ㅡ → · 차례로):
       //   ㅣ(사람) → 버튼의 기둥, ㅡ(땅) → 날아가며 일어서서 기둥에 겹쳐 하나가 됨, ·(하늘) → 기둥 옆 짧은 획 (ㅏ · ㅓ)
       const fly = (delay) => (land ? ease(span(t, T.wheel + delay, T.wheelDur - 500)) : 0);
       const wI = fly(0), wE = fly(150), wD = fly(300);
-      if (!land) dot(dx0, dy0, r0d, 1);
-      else {
+      if (!land) {
+        const pD = mine('·');
+        if (pD > 0) dot(dx0, dy0, r0d * (pick === '·' ? 1 : easeBack(pD)), 1);
+      } else {
         // · → 버튼 글자의 짧은 획 (둥근 끝 선: 길이 0 이면 점, 내려앉으며 획이 됨)
         const { x: bx, y: by, u } = land.yy;
         const ax = lerp(dx0, bx + 1.3 * u * side, wD), bx2 = lerp(dx0, bx + 7 * u * side, wD);
         line(ax, lerp(dy0, by, wD), bx2, lerp(dy0, by, wD), lerp(r0d * 2, 2.6 * u, wD), lerp(1, 0.8, wD), 'round');
       }
-      const pE = span(t, T.poke, T.trioDur); // ㅡ: 왼쪽에서 오른쪽으로
+      const pE = mine('ㅡ'); // ㅡ: 왼쪽에서 오른쪽으로
       if (pE > 0) {
         if (!land) line(g.cx - half, g.cy, g.cx - half + 2 * half * easeOut(pE), g.cy, tsw, 1);
         else {
@@ -1155,7 +1269,7 @@
           line(ex - c, ey - s2, ex + c, ey + s2, lerp(tsw, 2.6 * u, wE), lerp(1, 0.8, wE));
         }
       }
-      const pI = span(t, T.poke + 150, T.trioDur); // ㅣ: 위에서 아래로
+      const pI = mine('ㅣ'); // ㅣ: 위에서 아래로
       if (pI > 0) {
         const tx = land ? land.yy.x : g.cx + gap, ty = land ? land.yy.y : g.cy;
         const th = land ? 9.8 * land.yy.u : half, tw2 = land ? 2.6 * land.yy.u : tsw;
@@ -1192,29 +1306,31 @@
         E.add.forEach((ch, j) => {
           const u = span(t, T.add1 + idx * T.addStep + j * T.add2Gap, T.addDur);
           if (u <= 0) return;
-          const mv = ease(clamp01(u / 0.8));
+          // 부드럽게: 처음부터 끝까지 한 번의 느긋한 곡선으로 미끄러져 나오고 (끝에 튀는 것 없음),
+          // 진하기도 천천히 차오르며 앞 글자 → 이 글자로 겹쳐 바뀜 (진하기만)
+          const mv = ease(u);
           const Rd = lerp(lerp(rad[j], rad[j + 1], mv), g.R1, b);
-          const s = lerp(lerp(sz[j], sz[j + 1], mv) * (1 + 0.14 * bump(span(u, 0.72, 0.28))), g.s1, b);
+          const s = lerp(lerp(sz[j], sz[j + 1], mv), g.s1, b);
           const [x, y] = pt(g, a, Rd);
-          // 앞 글자(기본자 또는 앞의 가획자)로 빠져나와, 획이 돋듯 이 글자로 바뀜 (진하기만)
           const prev = j ? E.add[j - 1] : E.base;
-          const grow = clamp01((u - 0.3) / 0.55);
-          fontAt(prev, x, y, fpx(s), 0, (1 - b) * clamp01(u / 0.25) * (1 - grow));
-          fontAt(ch, x, y, fpx(s), 0, (1 - b) * grow);
+          const grow = ease(clamp01((u - 0.2) / 0.65));
+          const show = (1 - b) * ease(clamp01(u / 0.4));
+          fontAt(prev, x, y, fpx(s), 0, show * (1 - grow));
+          fontAt(ch, x, y, fpx(s), 0, show * grow);
         });
         if (E.odd) {
           const u = span(t, T.odd + idx * T.oddStep, T.oddDur);
           if (u > 0) {
+            // 가획자와 똑같이: 한 곡선으로 미끄러져 나오며 기본자 → 이체자로 겹쳐 바뀜 (비틀기 없음, 같은 진하기)
             const e = ease(u);
             const Rd = lerp(lerp(g.R1, g.Rv, e), g.R1, b);
             const A = lerp(lerp(a, a + g.dv, e), a, b);
             const s = lerp(lerp(g.s1, g.sv, e), g.s1, b);
-            const m = clamp01((u - 0.2) / 0.6);
-            const rot = 0.6 * Math.sin(Math.PI * m);
-            const alpha = 0.5 * (1 - b);
+            const m = ease(clamp01((u - 0.2) / 0.65));
+            const show = (1 - b) * ease(clamp01(u / 0.4));
             const [x, y] = pt(g, A, Rd);
-            if (m < 1) fontAt(E.base, x, y, fpx(s), rot, alpha * (1 - m));
-            fontAt(E.odd, x, y, fpx(s), rot, alpha * m);
+            if (m < 1) fontAt(E.base, x, y, fpx(s), 0, show * (1 - m));
+            fontAt(E.odd, x, y, fpx(s), 0, show * m);
           }
         }
       });
@@ -1271,7 +1387,7 @@
       ctx.globalAlpha = 1;
       ctx.clearRect(0, 0, W, H);
       try {
-        if (state === 'idle') drawIdle(now);
+        if (state !== 'play') drawIdle(now); // 빈 화면 · 긋는 중
         else {
           const t = now - t0;
           while (events.length && events[0].at <= t) events.shift().fn();
@@ -1287,7 +1403,8 @@
       raf = requestAnimationFrame(frame);
     }
     raf = requestAnimationFrame(frame);
-    say('점 하나. 누르면 시작합니다');
+    say(tr('빈 화면. 한 획을 그으면 시작합니다. Enter 를 누르면 점을 찍어 시작합니다',
+      'A blank screen. Draw a stroke to begin, or press Enter to begin with a dot'));
 
     // 소개를 걷고 원판을 쓸 수 있게 (한 번만): 원판 글자 · 테두리 · 음양 버튼을 바로 보이고, 캔버스는 스르르 걷힘
     function finish() {
@@ -1311,23 +1428,46 @@
       svg.focus({ preventScroll: true });
     }
 
-    function tap(x, y) {
-      if (ended) return;
-      if (state === 'idle') start(x, y);
-      else skip();
-    }
+    // 긋기: 누르면 먹선이 시작되고, 끌면 따라 그어지고, 떼면 그 획으로 흐름이 시작됨. 흐르는 중에 누르면 건너뜀
     function onKey(e) {
       if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
       // 아래 About project · Share · Language 를 쓰는 중이면 그쪽 키로 둠 (창 닫기 Esc 등)
       if (document.querySelector('dialog[open]') || e.target.closest?.('.main-links')) return;
       e.preventDefault();
       e.stopPropagation();
-      if (!e.repeat) tap(W / 2, H / 2);
+      if (e.repeat || ended) return;
+      if (state === 'play') skip();
+      else if (state === 'idle') { // 가운데에 점(·)을 찍은 것으로
+        stroke = { id: null, pts: [[W / 2, H / 2]] };
+        downAt = performance.now();
+        state = 'draw';
+        start();
+      }
     }
     intro.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      tap(e.clientX, e.clientY);
+      if (ended) return;
+      if (state === 'play') { skip(); return; }
+      if (state !== 'idle') return;
+      state = 'draw';
+      downAt = performance.now();
+      stroke = { id: e.pointerId, pts: [[e.clientX, e.clientY]] };
+      try { intro.setPointerCapture(e.pointerId); } catch (_) { /* 못 잡아도 그리기는 됨 */ }
     });
+    intro.addEventListener('pointermove', (e) => {
+      if (state !== 'draw' || e.pointerId !== stroke.id) return;
+      const list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+      for (const c of list.length ? list : [e]) {
+        const last = stroke.pts[stroke.pts.length - 1];
+        if (Math.hypot(c.clientX - last[0], c.clientY - last[1]) >= 1.5) stroke.pts.push([c.clientX, c.clientY]);
+      }
+    });
+    const release = (e) => {
+      if (state !== 'draw' || e.pointerId !== stroke.id || ended) return;
+      start();
+    };
+    intro.addEventListener('pointerup', release);
+    intro.addEventListener('pointercancel', release);
     window.addEventListener('keydown', onKey, true);
   }
 })();

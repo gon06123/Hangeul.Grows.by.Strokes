@@ -15,6 +15,7 @@
   const canvas = document.getElementById('tree');
   const ctx = canvas.getContext('2d');
   const live = document.getElementById('live');
+  const tr = (ko, en) => (document.documentElement.lang === 'en' ? en : ko); // 말에 맞춰 (js/lang.js)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const MAX_GEN = 6;
@@ -400,7 +401,7 @@
   function startWave(n, kind, at) {
     if (waves.has(n.gen)) return; // 이미 번지고 있는 층
     waves.set(n.gen, { kind, x: n.x, at });
-    live.textContent += ' 같은 높이의 ㄱ 들도 물결처럼 바뀝니다.';
+    live.textContent += tr(' 같은 높이의 ㄱ 들도 물결처럼 바뀝니다.', ' The ㄱ letters at the same height change too, like a wave.');
   }
 
   // 가획: ㄱ → ㅋ (auto: 물결로 저절로 바뀌는 것)
@@ -413,7 +414,7 @@
     if (!auto) {
       touched = true;
       ruleHold = { name: '가획', until: at + 2500 }; // 왼쪽 설명의 가획이 잠깐 진해짐
-      live.textContent = 'ㄱ 에 획을 더해 ㅋ 이 되었습니다.';
+      live.textContent = tr('ㄱ 에 획을 더해 ㅋ 이 되었습니다.', 'A stroke was added to ㄱ, making ㅋ.');
       startWave(n, 'ㅋ', at);
     }
   }
@@ -434,7 +435,7 @@
     if (!auto) {
       touched = true;
       ruleHold = { name: '병서', until: now + 2500 };
-      live.textContent = 'ㄱ 을 나란히 써서 ㄲ 이 되었습니다.';
+      live.textContent = tr('ㄱ 을 나란히 써서 ㄲ 이 되었습니다.', 'Two ㄱ written side by side make ㄲ.');
       startWave(n, 'ㄲ', now);
     }
     return true;
@@ -647,7 +648,8 @@
       growEnd = 0;
       wasDone = false;
     }, rootBack - now + CONV + 60);
-    live.textContent = '열매 ㆁ 이 땅에 떨어지고, 끝의 ㅋ 들이 낙엽처럼 떨어져 다시 ㄱ 으로 돌아갑니다.';
+    live.textContent = tr('열매 ㆁ 이 땅에 떨어지고, 끝의 ㅋ 들이 낙엽처럼 떨어져 다시 ㄱ 으로 돌아갑니다.',
+      'The ㆁ fruits fall to the ground, and the ㅋ at the tips drop like leaves, turning back into ㄱ.');
   }
 
   // 다 자란 뒤 누름: 처음엔 가지 끝마다 열매 ㆁ 이 맺히고 (이체), 다 맺힌 뒤 한 번 더 누르면 열매와 낙엽이 떨어짐
@@ -655,7 +657,8 @@
     if (hanging().length) { fall(now); return; }
     placeFruits(now);
     ruleHold = { name: '이체', until: now + 4000 }; // 왼쪽 설명이 이체로 (다른 쪽이 올 때까지 남음)
-    live.textContent = '가지 끝에 열매 ㆁ 이 맺혔습니다. ㆁ 은 ㄱ 과 같은 어금닛소리지만 ㅇ 의 모양을 빌린 이체 글자입니다. 한 번 더 누르면 열매와 끝의 ㅋ 들이 떨어집니다.';
+    live.textContent = tr('가지 끝에 열매 ㆁ 이 맺혔습니다. ㆁ 은 ㄱ 과 같은 어금닛소리지만 ㅇ 의 모양을 빌린 이체 글자입니다. 한 번 더 누르면 열매와 끝의 ㅋ 들이 떨어집니다.',
+      'ㆁ fruits have formed at the branch tips. ㆁ is a molar sound like ㄱ, but a variant letter that borrows the shape of ㅇ. Press once more and the fruits and the ㅋ at the tips fall.');
   }
 
   /* ---------- 손동작 ---------- */
@@ -1061,7 +1064,8 @@
     if (!want && guide.a < 0.02) { guide.a = 0; guide.n = null; return; }
     if (want && !guide.told) {
       guide.told = true;
-      live.textContent = '화면 어디든 가로로 한 획 그으면 가획으로 ㅋ, ㄱ 모양을 그리면 병서로 ㄲ 이 됩니다.';
+      live.textContent = tr('화면 어디든 가로로 한 획 그으면 가획으로 ㅋ, ㄱ 모양을 그리면 병서로 ㄲ 이 됩니다.',
+        'Draw a horizontal stroke anywhere to add a stroke and make ㅋ; draw a ㄱ shape to double it into ㄲ.');
     }
 
     const n = guide.n;
@@ -1080,6 +1084,7 @@
     const show = seg(tp, 1000, 1500);                      // 결과·글씨가 드러나는 정도
     const gap = Math.max(12, 0.12 * sPx);
     if (fade > 0.3) guidePhase = second ? '병서' : '가획';
+    const en = document.documentElement.lang === 'en'; // 안내 글씨도 말에 맞춰 (왼쪽 카드 이름과 같게)
 
     ctx.save();
     if (!second) {
@@ -1088,7 +1093,7 @@
       const y = P(0, MID).y;
       const x0 = Math.min(a, b), x1 = Math.max(a, b);
       ghostLine([{ x: x0, y }, { x: x1, y }], draw, 0.4 * fade, lw);
-      label('가획', x1 + gap, y, x0 - gap, 0.7 * fade * show);
+      label(en ? 'Adding strokes' : '가획', x1 + gap, y, x0 - gap, 0.7 * fade * show);
     } else {
       // ② 병서: 세로획 바깥 옆에 ㄱ 을 하나 더 씀 (화면에서 늘 바른 ㄱ: 오른쪽으로 가다 아래로)
       const a = P(-0.3, 0).x, b = P(-0.3 - (ARM - T), 0).x; // 가로획: 원래 ㄱ 가로획보다 획 굵기만큼 살짝 짧게 (둥근 끝이 더해지는 만큼)
@@ -1097,7 +1102,7 @@
       ghostLine([{ x: x0, y: top }, { x: x1, y: top }, { x: x1, y: bottom }], draw, (0.4 + 0.15 * show) * fade, lw);
       // 획이 끝나는 곳(세로획 아래 끝) 옆. 글씨 아래 끝이 획 끝에 맞도록 글씨 높이 반만큼 올림
       const px = Math.round(Math.max(15, 20 * base));
-      label('병서', x1 + gap, bottom - px / 2, x0 - gap, 0.7 * fade * show);
+      label(en ? 'Doubling' : '병서', x1 + gap, bottom - px / 2, x0 - gap, 0.7 * fade * show);
     }
     ctx.restore();
   }
@@ -1251,7 +1256,7 @@
     drawGuide(now, dt);
     updateRules(now);
 
-    if (done && !wasDone && !hanging().length) live.textContent = '나무가 다 자랐습니다. 빈 곳을 누르면 가지 끝에 열매가 맺힙니다.';
+    if (done && !wasDone && !hanging().length) live.textContent = tr('나무가 다 자랐습니다. 빈 곳을 누르면 가지 끝에 열매가 맺힙니다.', 'The tree is fully grown. Tap an empty spot and fruit forms at the branch tips.');
     wasDone = done;
   }
   requestAnimationFrame(frame);

@@ -1,6 +1,7 @@
 /* 원판 화면 아래 가운데: About project · Share (Language 는 js/lang.js) */
 (() => {
   const live = document.getElementById('live');
+  const tr = (ko, en) => (document.documentElement.lang === 'en' ? en : ko); // 말에 맞춰 (js/lang.js)
   const say = (m) => { if (live) live.textContent = m; };
 
   /* ---------- About project: 소개 창 ---------- */
@@ -103,18 +104,24 @@
   const menu = document.getElementById('share-menu');
   if (shareBtn && menu) {
     const url = location.href.split('#')[0];
-    const text = '한글의 철학 — 획을 긋고 돌리며 만져 보는 한글의 원리';
     const u = encodeURIComponent(url);
-    const t = encodeURIComponent(text);
-    const LINKS = {
-      x: `https://twitter.com/intent/tweet?text=${t}&url=${u}`,
-      facebook: `https://www.facebook.com/sharer/sharer.php?u=${u}`,
-      threads: `https://www.threads.net/intent/post?text=${t}%20${u}`,
-      line: `https://social-plugins.line.me/lineit/share?url=${u}`,
-      linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`,
-      email: `mailto:?subject=${encodeURIComponent('한글의 철학')}&body=${t}%0A${u}`,
+    // 공유 글은 지금 말(한국어/영어)로. 말을 바꾸면 다시 씀
+    const setLinks = () => {
+      const t = encodeURIComponent(tr('한글의 철학 — 획을 긋고 돌리며 만져 보는 한글의 원리',
+        'The Philosophy of Hangeul — touch the principles of Korean letters by drawing and turning strokes'));
+      const subject = encodeURIComponent(tr('한글의 철학', 'The Philosophy of Hangeul'));
+      const LINKS = {
+        x: `https://twitter.com/intent/tweet?text=${t}&url=${u}`,
+        facebook: `https://www.facebook.com/sharer/sharer.php?u=${u}`,
+        threads: `https://www.threads.net/intent/post?text=${t}%20${u}`,
+        line: `https://social-plugins.line.me/lineit/share?url=${u}`,
+        linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`,
+        email: `mailto:?subject=${subject}&body=${t}%0A${u}`,
+      };
+      menu.querySelectorAll('a[data-sns]').forEach((a) => { a.href = LINKS[a.dataset.sns]; });
     };
-    menu.querySelectorAll('a[data-sns]').forEach((a) => { a.href = LINKS[a.dataset.sns]; });
+    setLinks();
+    document.addEventListener('langchange', setLinks);
     const items = () => [...menu.querySelectorAll('[role="menuitem"]')];
 
     const setOpen = (on, focusFirst = false) => {
@@ -133,7 +140,7 @@
       const label = item.textContent;
       const done = (ok) => {
         item.textContent = ok ? okText : 'Copy failed';
-        say(ok ? '링크를 복사했습니다.' : '링크를 복사하지 못했습니다.');
+        say(ok ? tr('링크를 복사했습니다.', 'Link copied.') : tr('링크를 복사하지 못했습니다.', 'Could not copy the link.'));
         setTimeout(() => { item.textContent = label; resolve(ok); }, 1100);
       };
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => done(true), () => done(false));

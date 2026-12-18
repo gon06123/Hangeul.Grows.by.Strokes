@@ -22,16 +22,10 @@
 
   const HOT = 0.7;            // 이만큼 뜨거우면 연기가 짙어지고 불씨가 맺혀 감
   const TO_EMBER = 1.2;       // 뜨거운 채로 버티면 불이 붙는 시간(s)
-  const BEAT = [0.55, 1.5];   // 알맞은 입김 간격(s)
-  const TOO_FAST = 0.35;      // 이보다 빨리 연달아 불면 불씨가 흩어짐
 
   // 안내 글 [한국어, 영어] — 화면 읽기 프로그램에만 알림 (화면에서는 왼쪽 설명 카드가 대신함)
   const TXT = {
     start: ['막대를 좌우로 빠르게 문질러 ㄴ 의 꺾인 곳을 달구세요', 'Rub the stick quickly left and right to heat the corner of ㄴ'],
-    ember: ['꺾인 곳에 불씨가 맺혔습니다. 불씨가 숨 쉬는 박자에 맞춰 눌렀다 떼며 입김을 부세요',
-      'An ember has formed at the corner. Tap in time with its breathing to blow on it'],
-    scatter: ['너무 세게 불어 불씨가 흩어집니다', 'You blew too hard and the ember scatters'],
-    out: ['불씨가 꺼졌습니다. 다시 비비세요 (판이 아직 따뜻합니다)', 'The ember went out. Rub again (the board is still warm)'],
     caught: ['불이 붙었습니다. ㄴ 이 불 속으로 빨려 들어가 탑니다', 'It caught fire. The ㄴ is drawn into the flames and burns away'],
     lit: ['불을 피워 어둠 속에 빛이 생겼습니다. 어둠 속에 땔감이 하나씩 차례로 나타납니다. 불이 마우스를 따라다니니, 어둠을 비추며 찾아가 불을 대 보세요. 곧은 땔감은 획을 더해 불을 키우고, 굽은 가지는 불꽃의 모양을 바꿉니다. 위쪽 방향키로 곧은 땔감, 아래쪽 방향키로 굽은 가지를 바로 넣을 수도 있습니다. R 을 누르면 처음부터',
       'You made fire, and there is light in the dark. Pieces of firewood appear in the dark one at a time. The fire follows your pointer: light up the dark and touch the fire to the wood you find. Straight logs add a stroke and grow the fire; the bent branch changes the shape of the flames. The up arrow adds a straight log and the down arrow the bent branch. Press R to start over'],
@@ -247,7 +241,6 @@
   }
   const crackle = () => {}; // 타닥 소리는 뺌 (잦으면 정신 사나움)
   const breath = (k) => soundOn() && noise(ac.currentTime, 0.4, 300, 0.05 + 0.03 * k, 'lowpass');
-  const hiss = () => soundOn() && noise(ac.currentTime, 0.6, 600, 0.05, 'lowpass');
   const roar = () => soundOn() && noise(ac.currentTime, 1.6, 200, 0.22, 'lowpass');
   // 땔감이 판·더미에 닿는 나무 소리 (툭)
   const thunk = (k = 1) => soundOn() && noise(ac.currentTime, 0.09, 240, 0.25 * k, 'lowpass', 120);
@@ -263,16 +256,12 @@
 
   /* ---------- 상태 ---------- */
   let held = false;     // 원판에서 ㄴ 이 날아오는 중 (큰 ㄴ 을 아직 안 그림)
-  let stage = 'rub';    // rub(비비기) | ember(불씨 살리기) | flame(불이 커짐) | lit(피움)
+  let stage = 'rub';    // rub(비비기) | flame(불이 커짐) | lit(피움)
   let heat = 0;         // 꺾인 곳의 열기 0 ~ 1
   let smoulder = 0;     // 불씨가 맺혀 가는 정도 0 ~ 1 (뜨거운 채로 버틴 시간)
-  let ember = 0;        // 불씨의 세기 0 ~ 1
   let fire = 0;         // 불길의 세기 0 ~ 1.3
   let lean = 0;         // 비비는 동안 막대가 기우는 정도
   let stageAt = 0;
-  let lastBreath = -1e9;
-  let emberFlash = -1e9;   // 입김에 밝아진 때
-  let emberScatter = -1e9; // 너무 세게 불어 흩어진 때
 
   /* 불이 붙으면 큰 ㄴ 은 불길에 빨려 들어가 타 사라짐: 막대(ㅣ)가 위에서부터 타 내려가고,
      판(ㅡ)은 양 끝에서 불꽃 쪽으로 오그라들며, 타는 끝에서 작은 ㄴ 들이 불 속으로 빨려 듦.
@@ -315,10 +304,8 @@
     Object.assign(guide, { a: 0, i: -1, t0: 0, sc: null });
     heat = 0;
     smoulder = 0;
-    ember = 0;
     fire = 0;
     lean = 0;
-    lastBreath = -1e9;
     rub = null;
     level = 0;
     logs = [];
@@ -369,28 +356,6 @@
     if (stage === 'lit' || stage === 'flame') { // 불이 붙은 뒤엔 불길이 확 일어남
       fire = Math.min(BASE_FIRE[level] + 0.25, fire + 0.15);
       breath(1);
-      return;
-    }
-    if (stage !== 'ember') return;
-    const gap = (now - lastBreath) / 1000;
-    lastBreath = now;
-    breath(ember);
-    if (gap < TOO_FAST) {
-      // 너무 빨리 연달아 불면 불씨가 흩어짐
-      ember = Math.max(0, ember - 0.2);
-      emberScatter = now;
-      for (let k = 0; k < 10; k++) addSpark(cornerX, cornerY - NB / 2 - T * 0.5, true, true);
-      crackle();
-      say('scatter');
-    } else if (gap <= BEAT[1] || gap > 100) {
-      // 알맞은 박자 (처음 한 번은 언제 불어도 됨)
-      ember = Math.min(1, ember + (gap >= BEAT[0] || gap > 100 ? 0.2 : 0.08));
-      emberFlash = now;
-      for (let k = 0; k < 4; k++) addSpark(cornerX + NS / 2 + T, cornerY - NB / 2 - T * 0.5, false, false);
-    } else {
-      // 너무 뜸했음: 조금만 살아남
-      ember = Math.min(1, ember + 0.05);
-      emberFlash = now;
     }
   }
 
@@ -471,7 +436,6 @@
     ctx.lineTo(cx - a, y + b);
   }
   const CARRY_WOOD = false; // true 로 하면 예전처럼 땔감을 끌어 불에 넣을 수도 있음
-  const canStroke = () => stage === 'lit' && level < LOGS;
   const canUse = (w) => stage === 'lit' && !curl && (w.bent || level < LOGS);
   /* 어둠 속 땔감 찾기: 땔감은 불빛이 닿지 않는 먼 어둠 곳곳에 흩어져 있음 (밤이 덜 내렸으면 어슴푸레 보임).
      땔감은 집을 수 없고, 마우스를 따라다니는 불로 어둠을 비추며 찾아가 불을 대야 옮겨붙음.
@@ -687,9 +651,11 @@
   const flames = [];
   function addSmoke(now, k) {
     smokes.push({
-      x: cornerX + (rand() - 0.3) * T * 2, y: cornerY - NB * 0.5, at: now,
-      life: 1800 + rand() * 1200, vy: 28 + rand() * 30, sway: rand() * 6.28,
-      size: S * (0.07 + rand() * 0.05), a: 0.12 + 0.2 * k,
+      // 막대(ㅣ) 오른쪽 꺾인 곳에서 나와 오른쪽 위로 빠져나감 (막대 뒤에 가려 안 보이지 않게)
+      x: cornerX + NS / 2 + T * (0.2 + rand()), y: cornerY - NB * 0.5, at: now, vx: S * (0.2 + rand() * 0.16),
+      // 연기가 잘 보이게 짙고 크게, 대신 빨리(1.4~2.3초) 사라져 화면에 쌓이지 않게
+      life: 1400 + rand() * 900, vy: 30 + rand() * 32, sway: rand() * 6.28,
+      size: S * (0.09 + rand() * 0.06), a: 0.24 + 0.3 * k,
     });
   }
   function addSpark(x, y, big, scatter) {
@@ -816,29 +782,12 @@
         roar();
         say('caught');
       }
-    } else if (stage === 'ember') {
-      heat = Math.max(0.3, heat - 0.1 * dt);
-      // 입김으로 꽉 찼는지 먼저 봄 (식는 것을 먼저 빼면 0.999 에서 영영 안 붙음)
-      if (ember >= 1) {
-        toStage('flame', now);
-        fire = 0.3;
-        roar();
-        say('caught');
-      } else {
-        ember = Math.max(0, ember - 0.07 * dt); // 가만두면 식음
-        if (ember <= 0) {
-          toStage('rub', now);
-          heat = 0.45;   // 판이 아직 따뜻함
-          smoulder = 0.2;
-          hiss();
-          say('out');
-        }
-      }
     } else if (stage === 'flame') {
       fire = Math.min(1.3, fire + 0.45 * dt); // 스스로 커짐
       if (fire >= 1.1) {
         toStage('lit', now); // (확 소리는 불붙을 때 한 번만)
         say('lit');
+        if (!ruleNow) showRule('찾기'); // 아직 아무 원리도 안 해 봤으면: '어둠 속에 숨은 획을 찾아보세요'
       }
     } else if (stage === 'lit') {
       // 불이 붙은 뒤에도 좌우로 비비면 불길이 커지고 촘촘해짐. 대비가 잘 보이게: 가만두면 작은 불,
@@ -881,15 +830,12 @@
     }
     swayPh += dt * (2.3 + 2.5 * bendNow());
 
-    // 연기: 뜨거울수록 많이. 불씨 단계에서는 불씨가 숨 쉬는 박자에 맞춰 몽글몽글 피어오름 (입김 박자의 신호)
-    const breathe = Math.pow(0.5 + 0.5 * Math.sin(((now - stageAt) / 1000) * Math.PI * 2 * 0.9), 3);
-    const smokeRate = stage === 'rub' ? Math.max(0, (heat - 0.35) * 14) + smoulder * 8
-      : stage === 'ember' ? (1 + ember * 2) * (0.3 + 5 * breathe) : 0;
+    // 연기: 뜨거울수록 많이 (비비기 시작하고 조금만 달궈져도 연기가 나기 시작함)
+    const smokeRate = stage === 'rub' ? Math.max(0, (heat - 0.2) * 9) + smoulder * 6 : 0;
     smokeAcc += smokeRate * dt;
-    while (smokeAcc >= 1) { smokeAcc -= 1; addSmoke(now, stage === 'rub' ? heat : 0.6); }
-    // 불꽃의 세기: 불씨가 거의 살아났을 때 작게 날름, 불이 붙으면 불길
-    const f = stage === 'ember' ? clamp01((ember - 0.45) / 0.55) * 0.18
-      : stage === 'flame' || stage === 'lit' ? fire : 0;
+    while (smokeAcc >= 1) { smokeAcc -= 1; addSmoke(now, heat); }
+    // 불꽃의 세기: 불이 붙으면 불길
+    const f = stage === 'flame' || stage === 'lit' ? fire : 0;
     const flameRate = f > 0.25 && flames.length < MAX_FLAMES ? (1 + 3.5 * f) * (0.7 + 0.8 * wind) : 0; // 끝에서 떨어져 나가는 글자
     flameAcc += flameRate * dt;
     while (flameAcc >= 1) { flameAcc -= 1; emitFlame(now, f); }
@@ -929,12 +875,12 @@
       const t = (now - s.at) / s.life;
       if (t >= 1) { smokes.splice(i, 1); continue; }
       const age = (now - s.at) / 1000;
-      const x = s.x + Math.sin(s.sway + age * 1.6) * S * 0.08 * t;
+      const x = s.x + s.vx * age + Math.sin(s.sway + age * 1.6) * S * 0.08 * t;
       const y = s.y - s.vy * age;
-      drawLetter(0, x, y, s.size * (1 + 1.4 * t), s.a * (1 - t));
+      // 나오자마자 짙었다가 곧바로 옅어짐 (진하기만)
+      drawLetter(0, x, y, s.size * (1 + 1.8 * t), s.a * Math.min(1, t * 8) * Math.pow(1 - t, 1.6));
     }
 
-    const ease = (t) => 1 - Math.pow(1 - clamp01(t), 3);
     const smooth = (t) => { t = clamp01(t); return t * t * (3 - 2 * t); };
     const hx = flameBase(f).x; // 불 바닥 가운데: ㄴ 과 땔감이 빨려 드는 곳
     const ends = [];           // 이번 프레임에 타고 있는 끝 (작은 글자가 여기서 불 속으로 빨려 듦)
@@ -1243,7 +1189,7 @@
     nightT = fireOn() ? Math.min(1, nightT + dt / DUSK) : Math.max(0, nightT - dt * 3);
     nightK = nightT * nightT * (3 - 2 * nightT);
     let R, C, X, Y;
-    if (stage === 'rub' || stage === 'ember') {
+    if (stage === 'rub') {
       const k = Math.max(heat, smoulder);
       X = cornerX + NW * 0.3; Y = cornerY - S * 0.35;
       R = S * (1.1 + 0.4 * k);
@@ -1253,9 +1199,9 @@
       X = b.x; Y = b.y - flameLayers(f)[0].h * 0.35;
       // 빛은 거의 불의 세기(f)만 따름: ㄷ · ㅌ 이어도 가만두면 작아지고, 비비거나 흔들어야 넓어짐.
       // 획 수(가획)로 넓어지는 몫은 아주 조금만
-      // 빛 둘레는 예전보다 20% 쯤 좁게, 한가운데도 아주 환하지 않게 살짝 어둠을 남김
+      // 빛 둘레는 예전보다 20% 쯤 좁게. 한가운데는 거의 환하게 (어둠을 많이 남기면 글자·불꽃이 회색 바탕에 묻혀 잘 안 보였음)
       R = S * (0.72 + 0.6 * f + 0.08 * level);
-      C = 0.18;
+      C = 0.06;
     }
     if (!lightR) { lightR = R; lightC = C; lightX = X; lightY = Y; }
     const e = Math.min(1, dt * 3);
@@ -1274,7 +1220,8 @@
     const rIn = rOut * 0.75 * (1 - k);
     const C0 = lightC * k;
     const D = NIGHT * Math.min(1, k * 4); // 맨 처음 귀퉁이가 갑자기 어두워지지 않게
-    const stops = [[0, C0], [0.4, C0 + (1 - C0) * 0.22], [0.75, C0 + (1 - C0) * 0.7], [1, 1]];
+    // 빛이 닿는 곳은 넓게 환하고, 가장자리에서 빠르게 어두워짐 (밝음과 어둠의 대비가 또렷하게)
+    const stops = [[0, C0], [0.45, C0 + (1 - C0) * 0.1], [0.8, C0 + (1 - C0) * 0.6], [1, 1]];
     nightIn = rIn; nightOut = rOut; nightStops = stops;
     if (nightK < 0.01 || !fireOn()) {
       unmaskUI();
@@ -1307,8 +1254,11 @@
       const r = el.getBoundingClientRect();
       if (!r.width) continue;
       const cx = Math.round(lightX - r.left), cy = Math.round(lightY - r.top);
-      const list = [`rgba(0,0,0,${(1 - nightStops[0][1] * D).toFixed(2)}) 0px`].concat(nightStops.map(([u, a]) =>
-        `rgba(0,0,0,${(1 - a * D).toFixed(2)}) ${Math.round(mIn + u * span)}px`));
+      // 글자는 바탕보다 늦게 흐려짐: 바탕이 반쯤 어두워질 때까지는 또렷하게 두고 그 바깥에서 사라짐
+      // (바탕이 어두워지는 만큼 글자까지 같이 흐려지면 회색 위 회색이 되어 읽기 어려웠음)
+      const hide = (a) => (1 - Math.pow(clamp01((a - 0.4) / 0.6), 1.3) * D).toFixed(2);
+      const list = [`rgba(0,0,0,${hide(nightStops[0][1])}) 0px`].concat(nightStops.map(([u, a]) =>
+        `rgba(0,0,0,${hide(a)}) ${Math.round(mIn + u * span)}px`));
       setMask(el, `radial-gradient(circle ${Math.round(Math.max(1, mOut))}px at ${cx}px ${cy}px, ${list.join(', ')})`);
     }
     masked = true;
@@ -1336,7 +1286,7 @@
       `  <rect width="${Math.round(W)}" height="${Math.round(H)}" fill="${paper}"/>`,
       `  <g fill="none" stroke="${ink}" stroke-linecap="butt" stroke-linejoin="miter">`,
       // 큰 ㄴ 은 불이 붙기 전에만 (붙은 뒤엔 타 사라짐)
-      ...(stage === 'rub' || stage === 'ember' ? [
+      ...(stage === 'rub' ? [
         // 판과 막대를 면으로 (화면과 같음: 판 왼쪽 끝은 막대 왼쪽 변을 이어 비스듬히 깎음)
         (() => {
           const { cxAt, hw, yk, yb, yt } = nieunEdge(cornerX + lean * S * 0.08);
