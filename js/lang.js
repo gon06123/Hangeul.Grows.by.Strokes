@@ -21,7 +21,7 @@
     ['.rule[data-rule="가획"] .rule-name', 'Adding strokes'],
     ['.rule[data-rule="병서"] .rule-name', 'Doubling'],
     ['.rule[data-rule="이체"] .rule-name', 'Variant form'],
-    ['.rule[data-rule="찾기"] .rule-name', 'Find the strokes hidden in the dark'],
+    ['.rule[data-rule="찾기"] .rule-name', 'Light the fire and find the hidden strokes'],
     ['.side-info[data-scene="earth"] .el-name', '<span class="el-hanja">土</span>Earth'],
     ['.side-info[data-scene="earth"] .el-sense', 'Gathering · Embracing'],
     ['.side-info[data-scene="earth"] .el-sound', 'Lip sound ㅁ → ㅂ → ㅍ'],
@@ -44,7 +44,7 @@
       'Add strokes to ㄴ, modeled on the tongue touching the upper gum, and it becomes ㄷ, then ㅌ — a stronger sound.',
       'Write the same letter side by side to mark a tense sound.',
       'A letter made by changing the shape instead of adding a stroke. ㄹ is a half-tongue sound made by rolling the tip of the tongue, and it belongs with ㄴ among the tongue sounds.',
-      'Each hidden piece of firewood becomes a stroke. Move the fire to light up the dark, find the wood and touch the fire to it.', // 불: 숨겨진 획 찾기
+      'Each hidden piece of firewood becomes a stroke. Rub left and right to make the fire grow.', // 불: 숨겨진 획 찾기
     ]],
     ['.rule-note', [
       'After the 16th century ㆁ merged into ㅇ; today it lives on only as the sound of ㅇ at the end of a syllable.',

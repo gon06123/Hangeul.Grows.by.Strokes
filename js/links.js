@@ -87,6 +87,9 @@
       else about.setAttribute('open', '');
       about.focus({ preventScroll: true }); // 첫 링크(크레딧)에 초점 테두리가 생기지 않게 창 자체에 초점
       buildTitle(); // 보이는 상태에서 글자 자리를 재야 해서 연 직후 (처음 한 번만)
+      // showModal 이 맨 아래 크레딧 링크로 초점을 옮기며 내려 간 스크롤을 맨 위로 (큰 화면 · 휴대폰에서 글이 창보다 길 때)
+      about.scrollTop = 0;
+      requestAnimationFrame(() => { about.scrollTop = 0; });
     });
     // 닫기: 화면 어디를 눌러도, 또는 Esc. 스르르 사라진 뒤 닫힘
     let closing = 0;

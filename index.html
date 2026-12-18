@@ -51,6 +51,23 @@
       if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       document.documentElement.dataset.theme = t;
     })();
+    // 화면 판 크기 (컴퓨터): 지금까지 가장 컸던 창 크기를 기억해, 창을 줄이면 배치는 그대로 두고 잘라냄.
+    // 창을 키울 때만 판이 따라 커짐. 휴대폰·태블릿은 화면에 맞춤 (css/consonant.css 의 body)
+    // 장면 js 들보다 먼저 resize 를 받아야 해서 여기 head 에 둠
+    (() => {
+      if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+      const root = document.documentElement;
+      let sw = 0, sh = 0;
+      const fit = () => {
+        const w = Math.max(sw, innerWidth), h = Math.max(sh, innerHeight);
+        if (w === sw && h === sh) return;
+        sw = w; sh = h;
+        root.style.setProperty('--stage-w', sw + 'px');
+        root.style.setProperty('--stage-h', sh + 'px');
+      };
+      fit();
+      addEventListener('resize', fit);
+    })();
   </script>
 </head>
 <body data-view="penta">
@@ -212,8 +229,8 @@
     </div>
     <!-- 불이 붙은 직후, 아직 아무 원리도 해 보기 전에만 보이는 안내 (js/fire.js) -->
     <div class="rule" data-rule="찾기">
-      <p class="rule-name">어둠 속에 숨은 획을 찾아보세요</p>
-      <p class="rule-desc">숨은 땔감이 곧 획이 됩니다. 불을 움직여 어둠을 비추며 찾아가, 불을 대 보세요.</p>
+      <p class="rule-name">불을 밝혀 숨은 획을 찾아보세요</p>
+      <p class="rule-desc">숨은 땔감이 곧 획이 됩니다. 좌우로 문질러 불을 키워보세요.</p>
     </div>
   </aside>
   </div>

@@ -195,8 +195,8 @@
   // 오른쪽 위 음양 버튼 자리까지 흙으로 채움 (버튼은 흙 위에 떠 있음). 좁은 화면은 설명 아래부터.
   function layout() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth;
-    H = window.innerHeight;
+    W = document.body.clientWidth;
+    H = document.body.clientHeight;
     // 크기가 같으면 다시 정하지 않음 (캔버스 크기를 정하면 그림이 지워져, 들어가고 나올 때 한 번 깜빡였음)
     const cw = Math.round(W * dpr), chh = Math.round(H * dpr);
     if (canvas.width !== cw || canvas.height !== chh) { canvas.width = cw; canvas.height = chh; }

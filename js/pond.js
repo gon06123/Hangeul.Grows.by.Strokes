@@ -43,6 +43,7 @@
 
   const CONV = reduce ? 200 : 520;   // 획이 붙는 시간(ms)
   const SINK = reduce ? 300 : 1400;  // 가라앉는 시간(ms)
+  const QUICK_SINK = 320;            // 원판으로 나갈 때 놓아 둔 글자들이 가라앉는 시간 (ㅇ 이 원판으로 날아가는 동안)
   const MAX_LETTERS = 30;            // 넘치면 가장 오래된 글자부터 가라앉음 (그 밖에는 글자가 사라지지 않음)
   const TAP = 220;                   // 이보다 짧게 누르면 톡 (떠 있는 글자면 다시 울림)
   // 누르고 있는 동안: ㅇ 부풂 → (획이 붙으며) ㆆ 뭉쳤다 부풂 → (꼭지가 붙으며) ㅎ 뭉쳤다 부풂
@@ -216,8 +217,8 @@
   function resize() {
     const oW = W, oH = H;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth;
-    H = window.innerHeight;
+    W = document.body.clientWidth;
+    H = document.body.clientHeight;
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     u = Math.min(W, H) / 1000;           // 화면 크기 단위
@@ -774,6 +775,32 @@
     }
   }
 
+  // 놓은 글자가 왼쪽 설명(오행 + 원리 카드)을 가리면 칸 오른쪽 밖으로 스르르 밀려남 (frame 에서 매번, 넓은 화면에서만)
+  const sideInfo = document.querySelector('.side-info[data-scene="pond"]');
+  function sidePanel() {
+    if (!sideInfo || W <= 700) return null;
+    let p = null;
+    for (const el of sideInfo.children) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      p = p ? { left: Math.min(p.left, r.left), top: Math.min(p.top, r.top), right: Math.max(p.right, r.right), bottom: Math.max(p.bottom, r.bottom) } : r;
+    }
+    return p;
+  }
+  function keepOffPanel(now, dt) {
+    const panel = sidePanel();
+    if (!panel) return;
+    const k = reduce ? 1 : 1 - Math.exp(-Math.min(dt, 50) / 140);
+    for (const L of letters) {
+      if (L.end !== Infinity || L.pull) continue; // 사라지는 중 · ㅎ 짝으로 끌려가는 중은 그대로
+      const r = letterR(L), edge = panel.right + 16 + r;
+      if (L.x < edge && L.y + r > panel.top && L.y - r < panel.bottom) {
+        const step = (edge - L.x) * k;
+        L.x += step < 0.3 ? edge - L.x : step;
+      }
+    }
+  }
+
   const openCount = () => buds.filter((b) => b.open).length;
   function bloom(b, now, chain) {
     b.open = now;
@@ -1124,8 +1151,8 @@
       if (p.out) return false;
       L.x = p.x; L.y = p.y;
     } else if (L.end !== Infinity) {
-      // 가라앉음 (글자가 넘쳐 밀려났거나, 움직임 줄이기에서 흘려보낼 때)
-      const t = clamp01((now - L.end) / SINK);
+      // 가라앉음 (글자가 넘쳐 밀려났거나, 움직임 줄이기에서 흘려보낼 때. 원판으로 나갈 때는 짧게)
+      const t = clamp01((now - L.end) / (L.quick ? QUICK_SINK : SINK));
       if (t >= 1) return false;
       sc *= lerp(1, 0.72, easeOut(t));
       alpha *= 1 - easeInOut(t);
@@ -1556,6 +1583,19 @@
       recent = null;
       lastInput = now;
     },
+    // 원판으로 나감 (js/penta.js 가 ㅇ 을 원판으로 날려 보내기 직전): 놓아 둔 글자들은 짧게 가라앉아 사라짐
+    hold(on) {
+      if (!on) return;
+      const now = performance.now();
+      gesture = null;
+      for (const L of letters) {
+        if (L.end !== Infinity && L.end <= now - SINK) continue; // 이미 다 가라앉음
+        L.drift = null;
+        L.pull = null;
+        L.end = now;
+        L.quick = true;
+      }
+    },
     // 처음 상태로 (들어갈 때, 그리고 나온 뒤 연못이 다 사라지고 나서)
     reset() {
       onAt = performance.now(); // 비운 연못을 한 번 그려 둠 (다시 들어올 때 옛 연못이 번쩍이지 않게)
@@ -1602,6 +1642,7 @@
       live.textContent = tr(`새 봉오리 ${buds.length} 송이가 떠올랐습니다.`, `${buds.length} new buds have risen.`);
     }
     updatePulls(now);
+    keepOffPanel(now, dt);
     pushBuds(now, dt);
     checkHits(now);
 

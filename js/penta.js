@@ -31,6 +31,7 @@
   const gCenter = ({ T, ARM }) => [-(ARM - T / 2) / 2, -0.5]; // 원점에서 본 잉크 가운데
 
   const R = 90;         // 원 반지름 (viewBox 단위, viewBox 는 -100~100)
+  const DOT_R = 1;   // 글자 뒤 동그란 바탕 반지름 (글자 높이 1 기준): 원 선이 글자에서 이만큼 떨어져 끊김
   const STEP = 72;      // 한 칸 = 72°
   const CELLS = [
     { ch: 'ㄱ', open: true, scene: 'tree', name: 'ㄱ 나무', nameEn: 'the ㄱ tree' },
@@ -154,9 +155,15 @@
   [[0, 'side'], [0.28, 'side'], [0.42, 'mid'], [0.58, 'mid'], [0.72, 'side'], [1, 'side']]
     .forEach(([o, c]) => edgeFade.append(el('stop', { offset: o, class: c })));
   defs.append(edgeFade);
+  // 테두리 원은 글자 자리마다 구멍이 뚫려 끊김 (마스크). 글자 뒤 바탕(.cell-dot)을 숨겨도(ㅅ 쇠로 넘어갈 때) 선이 드러나지 않음.
+  // 구멍 자리·크기는 draw() 가 글자를 따라 맞춤
+  const edgeMask = el('mask', { id: 'edge-gaps', maskUnits: 'userSpaceOnUse', x: -100, y: -100, width: 200, height: 200 });
+  edgeMask.append(el('rect', { x: -100, y: -100, width: 200, height: 200, fill: '#fff' }));
+  const gaps = Array.from({ length: 5 }, () => edgeMask.appendChild(el('circle', { fill: '#000' })));
+  defs.append(edgeMask);
   svg.append(defs);
   // 테두리 원을 먼저 그려서, 선 위에 얹힌 글자가 선을 가리게 함
-  art.append(el('circle', { class: 'edge', cx: 0, cy: 0, r: R }));
+  art.append(el('circle', { class: 'edge', cx: 0, cy: 0, r: R, mask: 'url(#edge-gaps)' }));
 
   CELLS.forEach((c, k) => {
     const cell = el('g', {
@@ -169,7 +176,7 @@
     // 글자는 원 둘레 선 위에, 바깥을 향해 세움 → 맨 위로 왔을 때 똑바로 섬
     const mark = el('g', { class: 'mark' }); // 자리·크기는 layout() 이 화면에 맞춰 정함
     marks.push(mark);
-    mark.append(el('circle', { class: 'cell-dot', cx: 0, cy: 0, r: 0.75 })); // 글자 뒤 바탕: 선을 끊고 누르는 자리
+    mark.append(el('circle', { class: 'cell-dot', cx: 0, cy: 0, r: DOT_R })); // 글자 뒤 바탕: 선을 끊고 누르는 자리
     mark.append(letter(c.ch));
     cell.append(mark);
     cells.push(cell);
@@ -193,8 +200,8 @@
 
   /* ---------- 크기·자리: 화면 양옆으로 넘칠 만큼 크게, 원 꼭대기는 화면 40% 높이 ---------- */
   function layout() {
-    const W = window.innerWidth;
-    const H = window.innerHeight;
+    const W = document.body.clientWidth;
+    const H = document.body.clientHeight;
     const rPx = Math.max(W * 0.6, H * 0.7);    // 원 반지름(px). 지름이 화면 폭보다 큼
     const size = (rPx * 200) / R;              // viewBox 200 단위 전체
     const cy = H * 0.4 + rPx;                  // 원 중심 (꼭대기 글자가 H*0.4 에 옴)
@@ -243,6 +250,9 @@
       const p = warp(a);
       const [x, y] = at(-90 + p, R);
       m.setAttribute('transform', `translate(${x} ${y}) rotate(${p}) scale(${letterUnits})`);
+      gaps[k].setAttribute('cx', x);
+      gaps[k].setAttribute('cy', y);
+      gaps[k].setAttribute('r', DOT_R * letterUnits);
       cells[k].firstChild.setAttribute('d', wedge(a));
     });
   }
@@ -291,6 +301,9 @@
     cells.forEach((c, i) => c.classList.toggle('is-top', i === k));
     elementEls.forEach((e) => {
       const on = Number(e.dataset.k) === k;
+      // 방금까지 보이던 칸 글은 오른쪽으로 빠져나가며 사라짐 (css/consonant.css 의 .is-leaving)
+      if (!on && e.classList.contains('is-active')) e.classList.add('is-leaving');
+      if (on) e.classList.remove('is-leaving');
       e.classList.toggle('is-active', on);
       e.setAttribute('aria-hidden', on ? 'false' : 'true');
     });
@@ -532,9 +545,11 @@
   const SCENE = {
     tree: { k: 0, cellAt: cellGlyph, at: () => tree.rootGlyph(), reset: () => tree.reset() },
     // 연못 · 흙 · 불: 원판의 글자가 날아가 장면 속 글자가 됨 (glyph: 그 글자의 자리)
-    pond: { k: POND, reset: () => pond.reset(), landed: () => pond.land(), glyph: () => pond.glyph && pond.glyph() },
+    pond: { k: POND, reset: () => pond.reset(), landed: () => pond.land(), glyph: () => pond.glyph && pond.glyph(), hold: (on) => pond.hold && pond.hold(on) },
     // 쇠: 원판의 ㅅ 이 그 자리·크기 그대로 쇠 화면의 글자가 되어 떨어짐 (from), 이어서 위에서 ㅅ 하나 더
-    metal: { k: METAL, from: () => cellInk(METAL), reset: (f) => metal.reset(f), landed: () => metal.land() },
+    // 돌아갈 때(back)는 다른 장면처럼 쇠 화면의 ㅅ 하나가 원판의 제 칸으로 날아 돌아감
+    metal: { k: METAL, from: () => cellInk(METAL), reset: (f) => metal.reset(f), landed: () => metal.land(),
+      back: () => metal.back && metal.back(), hold: (on) => metal.hold && metal.hold(on) },
     // 흙: 원판의 ㅁ 이 땅 한가운데 흙알이 됨 (js/soil.js)
     earth: { k: EARTH, reset: () => earth.reset(), landed: () => earth.land(), glyph: () => earth.glyph && earth.glyph() },
   };
@@ -615,9 +630,10 @@
     const S = SCENE[scene];
     busy = true;
     // 들어올 때의 거꾸로: 장면 속 글자가 원판의 제 칸으로 날아 돌아감. 장면은 스르르 사라지고 원판이 떠오름
-    if (!reduce && S.glyph) {
+    const backAt = S.back || S.glyph; // 쇠: 들어올 때와 달리 돌아갈 때만 날아감
+    if (!reduce && backAt) {
       const cell = cells[S.k];
-      const from = S.glyph(); // 지금 장면 속 그 글자의 자리
+      const from = backAt(); // 지금 장면 속 그 글자의 자리
       const to = cellInk(S.k);
       if (from && to.h > 0) {
         if (S.hold) S.hold(true);
@@ -656,11 +672,15 @@
       svg.focus({ preventScroll: true });
       return;
     }
-    S.reset();
+    // 나무: 다른 획들은 그대로 둔 채 스르르 사라지게(css) — 원판 바탕이 바로 가리지 않도록 날아가는 동안 비워 둠.
+    // 나무는 다 사라진 뒤에 비움
     const cell = cells[S.k];
     cell.classList.add('is-flying');
+    body.classList.add('is-hand');
+    setTimeout(() => { if (view === 'penta') S.reset(); }, 1000);
     fly(from, S.cellAt(), () => {
       cell.classList.remove('is-flying');
+      body.classList.remove('is-hand');
       busy = false;
       svg.focus({ preventScroll: true });
     }, false);
@@ -722,7 +742,8 @@
     goBack();
   });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && view !== 'penta') goBack();
+    // 스크린샷 · 소개 창이 열려 있으면 Esc 는 그 창만 닫음 (장면에서 같이 나가지 않게)
+    if (e.key === 'Escape' && view !== 'penta' && !document.querySelector('dialog[open]')) goBack();
   });
   const hashScene = () => SCENES.find((s) => location.hash === `#${s}`);
   // 주소(뒤로·앞으로 가기)와 지금 화면을 맞춤. 화면이 바뀌는 중(busy)에 눌렸으면 다 바뀐 뒤에 맞춤
@@ -806,7 +827,7 @@
     // 때 (ms, 획을 긋고 손을 뗀 뒤)
     const T = {
       poke: 450, trioDur: 300, trioStep: 150, // poke: 그은 획이 제자리에 앉는 시간. 그 뒤 나머지 둘이 trioStep 간격으로
-      fadeDur: 450, // 긋기 시작하면 문구가 사라지는 시간 (왼쪽부터 지워지며 오른쪽으로)
+      fadeDur: 250, // 긋기 시작하면 문구가 짧게 옅어지며 사라지는 시간
       born: 1150, bornStep: 190, flyDur: 200, writeDur: 420,
       add1: 2550, addStep: 140, addDur: 520, add2Gap: 400, // 파생자: 기본자처럼 빠르게, 대신 튀지 않고 한 곡선으로 매끄럽게
       odd: 3700, oddStep: 140, oddDur: 520, // 이체자도 가획자와 같은 빠르기 · 간격
@@ -820,8 +841,8 @@
     let W = 0, H = 0, dpr = 1, ink = '#0e0e0e', bg = '#ffffff';
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
+      W = document.body.clientWidth;
+      H = document.body.clientHeight;
       const cw = Math.round(W * dpr), chh = Math.round(H * dpr);
       if (canvas.width !== cw || canvas.height !== chh) { canvas.width = cw; canvas.height = chh; }
       const cs = getComputedStyle(document.documentElement);
@@ -960,8 +981,7 @@
       ctx.globalAlpha = 1;
     }
     // 처음 화면의 문구: 가운데 아래.
-    // wipe(0 → 1): 나타날 때 About project 본문처럼 왼쪽부터 붓으로 긋듯 드러남 (살짝 왼쪽에서 밀려 들어오며 진해짐)
-    // fade(1 → 0): 긋기 시작하면 같은 방향으로 — 왼쪽부터 지워지며 오른쪽으로 빠져나감
+    // wipe(0 → 1): 나타날 때 제자리에서 왼쪽부터 조용히 드러남. fade(1 → 0): 긋기 시작하면 짧게 옅어지며 사라짐 (wipeText)
     const fam = () => getComputedStyle(body).fontFamily;
     function drawPhrase(g, fade = 1, wipe = 1) {
       const phrase = (titleEl && titleEl.textContent.trim()) || '';
@@ -982,21 +1002,21 @@
       wipeText(phrase, g.cx, y0, total, fs, 0.8, wipe, 1 - fade);
       // (긋기 안내는 문구 아래가 아니라 가운데 안내 동작 위에 씀 — drawGuide)
     }
-    // 가운데 맞춘 글 한 줄을 붓으로 긋듯: wipe(0 → 1) 왼쪽부터 드러나고, out(0 → 1) 왼쪽부터 지워지며 오른쪽으로 빠져나감.
+    // 가운데 맞춘 글 한 줄, 담백하게 (원판 아래 오행 설명 · About project 본문과 같은 결):
+    // wipe(0 → 1) 제자리에서 왼쪽부터 조용히 드러나고, out(0 → 1) 짧게 옅어지며 사라짐 (움직이지 않음).
     // 폰트·정렬·색은 부르는 쪽이 정해 둠. w = 글 폭, fs = 글자 크기, alpha = 다 나왔을 때 진하기
     const ioEase = (v) => (v >= 1 ? 1 : v <= 0 ? 0 : v < 0.5 ? 4 * v ** 3 : 1 - (-2 * v + 2) ** 3 / 2); // 천천히-빠르게-천천히
     function wipeText(text, x, y, w, fs, alpha, wipe, out) {
-      const e = ioEase(wipe), o = ioEase(out);
-      if (e <= o) return;
-      const dx = -6 * (1 - e) + 8 * o;
-      ctx.globalAlpha = alpha * (0.3 + 0.7 * e) * (1 - 0.6 * o);
-      if (e < 1 || o > 0) {
+      const e = ioEase(wipe), o = clamp01(out);
+      if (e <= 0 || o >= 1) return;
+      ctx.globalAlpha = alpha * (0.35 + 0.65 * e) * (1 - o);
+      if (e < 1) {
         ctx.save();
         ctx.beginPath();
-        const left = x - w / 2 - fs * 0.2, span0 = w + fs * 0.4;
-        ctx.rect(left + dx + span0 * o, y - fs * 2, span0 * (e - o), fs * 4);
+        const left = x - w / 2 - fs * 0.2;
+        ctx.rect(left, y - fs * 2, (w + fs * 0.4) * e, fs * 4);
         ctx.clip();
-        ctx.fillText(text, x + dx, y);
+        ctx.fillText(text, x, y);
         ctx.restore();
       } else ctx.fillText(text, x, y);
       ctx.globalAlpha = 1;
@@ -1178,11 +1198,11 @@
         dot(x, y, tsw / 2, ia);
       }
       gFinger(g, x, y, tp - 300, fa);
-      // 안내 글씨: 장면마다 왼쪽부터 드러났다가 끝날 때 오른쪽으로 빠져나감. 긋기 시작해도 같은 방향으로 사라짐
-      guideText(g, 0.75, span(tp, 250, 500), Math.max(span(tp, G_PHASE - 500, 500), 1 - fade));
+      // 안내 글씨: 장면마다 왼쪽부터 조용히 드러났다가 끝날 때 옅어지며 사라짐. 긋기 시작해도 옅어지며 사라짐
+      guideText(g, 0.75, span(tp, 250, 500), Math.max(span(tp, G_PHASE - 350, 350), 1 - fade));
     }
     // 작은 글씨: 가운데 위에 '화면에 획을 그어보세요' (.intro-hint 의 글 — 언어를 바꾸면 따라 바뀜)
-    // wipe · out: 첫 문구처럼 왼쪽부터 드러나고, 왼쪽부터 지워지며 오른쪽으로 빠져나감 (wipeText)
+    // wipe · out: 첫 문구처럼 왼쪽부터 조용히 드러나고, 옅어지며 사라짐 (wipeText)
     function guideText(g, alpha, wipe = 1, out = 0) {
       const text = (hintEl && hintEl.textContent.trim()) || '';
       if (!text || alpha <= 0.003) return;
@@ -1383,7 +1403,7 @@
             const from = toRGB(ink);
             color = `rgb(${(from || sp.c).map((v, j) => Math.round(lerp(v, sp.c[j], w))).join(',')})`;
           }
-          padR = lerp(padR, 0.75 * sp.unit, w);                // 원판 .cell-dot 크기로
+          padR = lerp(padR, DOT_R * sp.unit, w);               // 원판 .cell-dot 크기로
         }
         pad(x, y, padR);
         fontAt(E.base, x, y, F, rot, alpha, color);
@@ -1437,7 +1457,14 @@
       frameEls.forEach((n) => { n.style.transition = 'none'; });
       penta.classList.add('is-landed');
       penta.classList.remove('is-intro', 'is-intro-frame');
+      // 맨 위 칸(ㄱ)의 오행 설명도 원판을 돌렸을 때처럼 왼쪽부터 드러나게: 소개 동안 이미 끝난 나타남을 다시 시작
+      const firstInfo = elementEls.find((e) => e.classList.contains('is-active'));
+      if (firstInfo) firstInfo.classList.remove('is-active');
       void penta.offsetWidth;
+      // 설명 칸 전체가 떠오르기 시작한 뒤에 드러나게 조금 늦춤 (그새 원판을 돌렸으면 돌린 쪽이 이미 보이고 있음)
+      if (firstInfo) setTimeout(() => {
+        if (!elementEls.some((e) => e.classList.contains('is-active'))) firstInfo.classList.add('is-active');
+      }, reduce ? 0 : 350);
       frameEls.forEach((n) => { n.style.transition = ''; });
       intro.classList.add('is-leaving', 'is-gone');
       setTimeout(() => intro.remove(), reduce ? 0 : 550);

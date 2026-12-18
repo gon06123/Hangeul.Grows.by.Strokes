@@ -689,8 +689,8 @@
   }
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth;
-    H = window.innerHeight;
+    W = document.body.clientWidth;
+    H = document.body.clientHeight;
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     uu = Math.min(W, H) / 1000;
@@ -1863,8 +1863,32 @@
 
   // bodies · floor · sparks · goal · put 은 시험(화면 찍기)용.
   // land: 원판(js/penta.js)에서 쇠 화면이 열린 뒤 부름 — 글자가 없으면(주소 #metal 로 바로 열림) 처음부터
+  // 원판으로 돌아갈 때 날아갈 ㅅ (js/penta.js): 낱개 ㅅ 중 지금 고른 것(없으면 아무 ㅅ)의
+  // 잉크 가운데 · 잉크 높이 · 기울기 (화면 px). 낱개 ㅅ 이 없으면 화면 가운데 아래에서 스르르 나타나 날아감
+  let backBody = null;
+  function backGlyph() {
+    const shp = shapes['ㅅ'];
+    const pick = shp && (focus && bodies.includes(focus) && focus.ch === 'ㅅ' ? focus : bodies.find((b) => b.ch === 'ㅅ' && !b.morphing));
+    backBody = pick || null;
+    if (!pick) return { x: W / 2, y: floorY - SIZE * 0.6, h: SIZE, a: 0, fade: true };
+    let x0 = Infinity, x1 = -Infinity;
+    for (const p of shp.hull) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); }
+    const ix = (x0 + x1) / 2, iy = (shp.top + shp.bottom) / 2; // reset(from) 의 거꾸로
+    const s = sc(pick), a = pick.a || 0, c = Math.cos(a), sn = Math.sin(a);
+    return { x: pick.x + (c * ix - sn * iy) * s, y: pick.y + (sn * ix + c * iy) * s, h: (shp.bottom - shp.top) * s, a };
+  }
   window.hangulMetal = {
     land() { resize(); if (!bodies.length) reset(); },
+    back: backGlyph,
+    // 날아가는 ㅅ 은 쇠 화면에서 뺌 (화면이 사라지는 동안 같은 ㅅ 이 둘로 보이지 않게)
+    hold(on) {
+      if (on && backBody) {
+        bodies = bodies.filter((b) => b !== backBody);
+        if (focus === backBody) focus = bodies[0] || null;
+        draw(0); // 원판으로 넘어가면 쇠 화면은 더 그리지 않으므로, 뺀 모습을 한 번 그려 둠 (사라지는 동안 보이는 그림)
+      }
+      backBody = null;
+    },
     reset, bodies: () => bodies, floor: () => floorY, sparks: () => sparks, goal: () => goal, size: () => SIZE,
     put(ch, x, y, k = 1) { const b = makeBody(ch, x, y, k); bodies.push(b); return b; },
   };
