@@ -1242,7 +1242,7 @@
       const g = geo();
       const s = (now - idleAt) / 1000;
       const fade = fadeAt(now);
-      if (!reduce && s > 1.4) drawGuide(g, (s - 1.4) * 1000, fade); // 안내 문구가 나올 즈음부터
+      if (!reduce && s > 0.7) drawGuide(g, (s - 0.7) * 1000, fade); // 안내 문구가 나올 즈음부터
       if (reduce) guideText(g, 0.6 * fade); // 움직임 줄이기: 안내 동작 없이 글씨만
       drawPhrase(g, fade, reduce ? 1 : span(s, 0.2, 0.7));
       if (state === 'draw') drawLive(g);

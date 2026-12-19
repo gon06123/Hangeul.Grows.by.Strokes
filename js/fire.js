@@ -1035,7 +1035,7 @@
     const u = clamp01((Math.hypot(x - lightX, y - lightY) - nightIn) / Math.max(1, nightOut - nightIn));
     return nightK * u > 0.4 ? '#e9e9ec' : ink;
   }
-  const G_FIRST = 2400, G_IDLE = 9000;  // 안내가 나오기까지 (ms): 처음 / 한 번 해 본 뒤
+  const G_FIRST = 800, G_IDLE = 5000;  // 안내가 나오기까지 (ms): 처음 / 한 번 해 본 뒤
   const G_PHASE = 3400, G_GAP = 350;    // 한 장면 길이 · 장면 사이 쉼 (ms)
   const G_CUE = 1200;                   // ㄷ 이 된 뒤 흔들기 안내가 나오기까지 (ms)
   let pairCue = false;                  // ㄷ 이 되었고 아직 흔들어 ㄸ 을 안 만들어 봄

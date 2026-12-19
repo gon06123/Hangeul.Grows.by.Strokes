@@ -975,8 +975,8 @@
   //   ① 가로로 한 획 + '가획'
   //   ② 옆에 ㄱ 모양(가로로 가다 꺾어 아래로) + '병서'
   // 를 번갈아 보여 줌. 화면을 누르거나 획을 그으면 바로 사라짐.
-  const FIRST_WAIT = 1200;  // 처음 들어와서 안내가 나오기까지(ms)
-  const IDLE_WAIT = 10000;  // 한 번 해 본 뒤 오래 멈췄을 때(ms)
+  const FIRST_WAIT = 600;   // 처음 들어와서 안내가 나오기까지(ms)
+  const IDLE_WAIT = 5000;   // 한 번 해 본 뒤 오래 멈췄을 때(ms)
   const PHASE = 2600;       // 가획·병서 한 장면 길이(ms)
   const GAP = 300;          // 장면 사이 쉼(ms)
   let lastInput = performance.now();

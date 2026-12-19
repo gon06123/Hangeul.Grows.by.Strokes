@@ -1309,7 +1309,7 @@
   //   ③ 이체: 바닥에 대고 빠르게 긁기 → ㅿ (ㅅ 이 있을 때만)
   //   ④ 끝: 화면 위 끝까지 쌓기
   // 화면을 누르거나 키를 누르면 바로 사라짐. 왼쪽 설명 칸도 보여 주는 쪽으로 바뀜
-  const G_FIRST = 2.4, G_IDLE = 9;  // 안내가 나오기까지 (초): 처음 / 한 번 해 본 뒤
+  const G_FIRST = 0.8, G_IDLE = 5;  // 안내가 나오기까지 (초): 처음 / 한 번 해 본 뒤
   const G_PHASE = 3.0, G_GAP = 0.35; // 한 장면 길이 · 장면 사이 쉼 (초)
   const G_KINDS = ['grow', 'pair', 'scrape', 'stack'];
   const G_CARD = { grow: '가획', pair: '병서', scrape: '이체' };
