@@ -1,5 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- 탭 아이콘: 흰 바탕에 사이트의 첫 글자 ㄱ (굵은 검은 획) -->
-  <rect width="64" height="64" rx="14" fill="#ffffff"/>
-  <path d="M15 18 H45 V50" fill="none" stroke="#0e0e0e" stroke-width="9" stroke-linecap="butt" stroke-linejoin="miter"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
+  <!-- 탭 아이콘: ㄱ 나무처럼, 아래 ㄱ 가로획 위에 70% 크기의 ㄲ 이 얹혀 이어진 모양 (정수 좌표로 픽셀 맞춤) -->
+  <rect width="64" height="64" rx="14" fill="#ffffff" shape-rendering="auto"/>
+  <g fill="#0e0e0e">
+    <!-- 아래 ㄱ (크기 30, 획 6) -->
+    <rect x="22" y="28" width="29" height="6"/>
+    <rect x="45" y="28" width="6" height="30"/>
+    <!-- 위 ㄲ (크기 21, 획 5): 왼쪽 ㄱ 세로획이 아래 ㄱ 가로획 왼쪽 끝에 맞춰 섬 -->
+    <rect x="13" y="7" width="14" height="5"/>
+    <rect x="22" y="7" width="5" height="21"/>
+    <rect x="29" y="7" width="14" height="5"/>
+    <rect x="38" y="7" width="5" height="21"/>
+  </g>
 </svg>
